@@ -1,0 +1,28 @@
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Private documents
+private/
+
+# Temporary files
+*.tmp
+*.log
+
+# Local build artifacts
+target/
+build/
+.gradle/
