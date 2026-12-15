@@ -4,7 +4,7 @@
 
 Todas as regras de negócio do sistema, especialmente as que fazem parte do problema principal resolvido no projeto, devem estar cobertas por testes e aderentes aos atributos de qualidade arquitetural. Qualquer mudança arquitetural com potencial impacto deve ser justificada.
 
-Os dados do sistema devem ser aderentes a necessidade de mecanismos de auditoria proporcionais à criticidade das informações, respeitando os requisitos de privacidade, segurança e retenção aplicáveis.
+Os dados do sistema devem ser sujeitos a mecanismos de auditoria proporcionais à criticidade das informações, respeitando os requisitos de privacidade, segurança e retenção aplicáveis.
 
 ## Rationale
 

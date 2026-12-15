@@ -1,7 +1,7 @@
-## AP-000 — Nome do princípio
+# AP-000 — Nome do princípio
 
-### Statement
+## Statement
 
-### Rationale
+## Rationale
 
-### Implications
+## Implications
