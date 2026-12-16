@@ -30,8 +30,35 @@ Tanto o abordagens de Monolito como de Serviços independentes tem boa aderencia
 
 ### Architecture Diagrams
 
-<!-- C4 System Context e Container Diagram.
-Podem ser gerados pelo Codex a partir das decisões registradas. -->
+#### Contexto do sistema (C4)
+
+```mermaid
+flowchart LR
+    employee["Funcionário"] -->|"Registra créditos e débitos"| system["Sistema de Fluxo de Caixa"]
+    accountant["Contador"] -->|"Registra lançamentos e consulta saldos"| system
+    manager["Gestor"] -->|"Consulta saldos"| system
+```
+
+#### Contêineres (C4)
+
+```mermaid
+flowchart LR
+    users["Funcionário, Contador e Gestor"] -->|"HTTP, mesma origem"| web
+    subgraph system["Sistema de Fluxo de Caixa"]
+        web["Frontend · Angular / Nginx"]
+        entries["Serviço de Lançamentos · Spring Boot<br/>Inclui o módulo de usuários"]
+        consolidation["Serviço Consolidado · Spring Boot<br/>Inclui o agendador"]
+        subgraph postgres["Instância PostgreSQL"]
+            edb[("Banco de lançamentos")]
+            cdb[("Banco de consolidados")]
+        end
+        web -->|"REST: login e lançamentos"| entries
+        web -->|"REST: relatórios + JWT"| consolidation
+        consolidation -->|"REST: autenticação M2M, fechamento e leitura"| entries
+        entries --> edb
+        consolidation --> cdb
+    end
+```
 
 ## 2. Data Architecture
 

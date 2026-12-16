@@ -30,3 +30,6 @@ build/
 node_modules/
 dist/
 .angular/
+
+# Local Python tools
+.venv/

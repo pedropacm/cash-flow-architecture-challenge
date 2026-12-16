@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { countMissingDays, dateInZone, entryBody, formatMoney, readBalances, readEntryValue, readIdentity } from '../src/cash-flow.ts';
 
-const origin = process.env.FRONTEND_ORIGIN ?? 'http://127.0.0.1:8080';
+const origin = process.env.FRONTEND_ORIGIN ?? `http://127.0.0.1:${process.env.FRONTEND_PORT ?? '8080'}`;
 const baseReport = '/api/v1/financial-balance/report';
 const request = (path, init = {}) => fetch(origin + path, {
   ...init, headers: { Connection: 'close', ...init.headers }, signal: AbortSignal.timeout(10_000),
@@ -27,6 +27,12 @@ async function expectReport(token) {
   assert.equal(result.status, 200);
   const [report] = readBalances(await result.text(), false);
   assert.equal(report.date, process.env.FINANCIAL_START_DATE);
+  if (process.env.SMOKE_EXPECT_DEMO_HISTORY === '1') {
+    assert.equal(formatMoney(report.previousBalance), 'R$ 0,00');
+    assert.equal(formatMoney(report.credits), 'R$ 125,50');
+    assert.equal(formatMoney(report.debits), '-R$ 25,25');
+    assert.equal(formatMoney(report.balance), 'R$ 100,25');
+  }
   return report;
 }
 

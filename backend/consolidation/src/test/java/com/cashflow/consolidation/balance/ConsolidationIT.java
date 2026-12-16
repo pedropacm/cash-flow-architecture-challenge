@@ -214,6 +214,15 @@ class ConsolidationIT {
     }
 
     @Test
+    void describesReportResponsesInOpenApi() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['" + REPORT_URL + "/d1'].get.responses['200'].content['application/json'].schema").exists())
+                .andExpect(jsonPath("$.paths['" + REPORT_URL + "/d1'].get.responses['404'].content['application/problem+json'].schema").exists())
+                .andExpect(jsonPath("$.paths['" + REPORT_URL + "/period'].get.responses['200'].content['application/json'].schema").exists())
+                .andExpect(jsonPath("$.paths['" + REPORT_URL + "/period'].get.responses['204'].content").doesNotExist());
+    }
+
+    @Test
     void enforcesLocalSignatureIssuerAudienceExpiryAndReportRoles() throws Exception {
         mvc.perform(get(REPORT_URL + "/d1")).andExpect(status().isUnauthorized());
         mvc.perform(get(REPORT_URL + "/d1").header("Authorization", bearer("FUNCIONARIO")))

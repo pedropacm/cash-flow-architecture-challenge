@@ -54,37 +54,27 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm --prefix frontend ci
       - run: python -m pip install bcrypt==5.0.0
-      - name: Generate temporary database and authentication credentials
+      - name: Prepare and start the isolated demo
         run: |
-          for name in POSTGRES_PASSWORD ENTRIES_DB_PASSWORD ENTRIES_APP_DB_PASSWORD CONSOLIDATION_DB_PASSWORD; do
-            password="$(openssl rand -hex 24)"
-            echo "::add-mask::$password"
-            printf '%s=%s\n' "$name" "$password" >> "$GITHUB_ENV"
-          done
-          umask 077
-          mkdir -p secrets
-          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/entries-jwt-private.pem
-          openssl pkey -in secrets/entries-jwt-private.pem -pubout -out secrets/entries-jwt-public.pem
-          service_password="$(openssl rand -hex 24)"
-          echo "::add-mask::$service_password"
-          service_hash="$(printf '%s' "$service_password" | python -c 'import bcrypt, sys; print(bcrypt.hashpw(sys.stdin.buffer.read(), bcrypt.gensalt()).decode())')"
-          printf 'ENTRIES_SERVICE_PASSWORD=%s\n' "$service_password" >> "$GITHUB_ENV"
-          printf 'FINANCIAL_START_DATE=%s\n' "$(TZ=America/Sao_Paulo date -d yesterday +%F)" >> "$GITHUB_ENV"
-          echo "::add-mask::$service_hash"
-          printf 'ENTRIES_SERVICE_PASSWORD_HASH=%s\n' "$service_hash" >> "$GITHUB_ENV"
-          printf 'ENTRIES_CONTAINER_USER=%s:%s\n' "$(id -u)" "$(id -g)" >> "$GITHUB_ENV"
-      - run: docker compose up --build --detach
-      - run: bash tests/smoke/bootstrap.sh
-      - name: Verify frontend integration
+          bash scripts/setup-local.sh --demo
+          docker compose --env-file .env.demo -p cashflow-demo up --build --detach entries frontend
+          curl --fail --silent --show-error --retry 25 --retry-delay 2 --retry-all-errors --max-time 5 \
+            http://127.0.0.1:18081/actuator/health
+          bash scripts/provision-demo-users.sh --demo
+          docker compose --env-file .env.demo -p cashflow-demo up --build --detach consolidation
+      - name: Verify infrastructure and frontend
+        env:
+          COMPOSE_ENV_FILES: .env.demo
+          ENTRIES_PORT: 18081
+          CONSOLIDATION_PORT: 18082
+          FRONTEND_PORT: 18080
+          SMOKE_EXPECT_DEMO_HISTORY: '1'
         run: |
-          for name in DEMO_EMPLOYEE_PASSWORD DEMO_ACCOUNTANT_PASSWORD DEMO_MANAGER_PASSWORD; do
-            password="$(openssl rand -hex 18)"
-            echo "::add-mask::$password"
-            export "$name=$password"
-          done
-          bash scripts/provision-demo-users.sh
-          npm --prefix frontend run test:smoke
+          bash tests/smoke/bootstrap.sh
+          node --env-file=.env.demo frontend/tests/integration-smoke.mjs
       - if: failure()
-        run: docker compose logs --tail=100
+        run: |
+          if [[ -f .env.demo ]]; then docker compose --env-file .env.demo -p cashflow-demo logs --tail=100; fi
       - if: always()
-        run: docker compose down --volumes
+        run: |
+          if [[ -f .env.demo ]]; then docker compose --env-file .env.demo -p cashflow-demo down --volumes; fi

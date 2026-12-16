@@ -129,9 +129,10 @@ class FinancialEntriesIT {
     @Test
     void exposesOpenApiForImplementedRoutes() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.paths['/api/v1/financial-entry'].post.responses['201']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/financial-entry'].post.responses['201'].content['application/json'].schema").exists())
                 .andExpect(jsonPath("$.paths['/internal/v1/financial-days/{date}/closure'].put").exists())
-                .andExpect(jsonPath("$.paths['/api/v1/financial-entries/{date}'].get").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/financial-entries/{date}'].get.responses['200'].content['application/json'].schema").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/financial-entries/{date}'].get.responses['409'].content['application/problem+json'].schema").exists())
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"));
     }
 
