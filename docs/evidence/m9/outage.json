@@ -1,0 +1,22 @@
+{
+  "reportStatusWhileStopped": 502,
+  "loginStatus": 200,
+  "entries": [
+    {
+      "id": "a3d35594-7591-4fc6-93d1-c59643c8d1c1",
+      "date": "2026-12-16",
+      "value": "19.87501",
+      "nature": "CREDITO",
+      "createStatus": 201,
+      "readStatus": 200
+    },
+    {
+      "id": "fba89b59-0543-417b-8a6b-6716b8c9bebe",
+      "date": "2026-12-16",
+      "value": "-7.12509",
+      "nature": "DEBITO",
+      "createStatus": 201,
+      "readStatus": 200
+    }
+  ]
+}

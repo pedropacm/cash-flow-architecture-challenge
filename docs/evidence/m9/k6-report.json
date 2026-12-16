@@ -1,0 +1,31 @@
+{
+  "scheduled": 3000,
+  "attempted": 3000,
+  "successful": 3000,
+  "failedOrMissing": 0,
+  "successRate": 1,
+  "lossRate": 0,
+  "effectiveThroughputPerSecond": 50,
+  "completeAccounting": true,
+  "failures": {
+    "http": 0,
+    "communication": 0,
+    "timeout": 0,
+    "content": 0,
+    "dropped": 0
+  },
+  "elapsedMs": {
+    "p(95)": 7,
+    "p(99)": 9,
+    "max": 29,
+    "p(50)": 4
+  },
+  "httpDurationMs": {
+    "p(50)": 3.7348035,
+    "p(95)": 6.934001799999998,
+    "p(99)": 8.628197169999993,
+    "max": 27.067002
+  },
+  "runDurationMs": 60000.538554,
+  "httpRequests": 3000
+}
