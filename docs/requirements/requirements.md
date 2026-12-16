@@ -21,7 +21,7 @@
 |FR-006|BC-003|Criar relatório auditoria|Could|Derivado|Retornar via API saldo, saldo anterior, detalhado de créditos e detalhado de débitos por dia|
 |FR-007|BC-004|Gerenciar usuário|Could|Derivado|Satisfazer BR-006|
 |FR-008|BC-004|Login|Must|Derivado|Autenticar usuário|
-|FR-009|BC-004|Habilitar funcionalidade por perfil|Could|Derivado|Habilitar funcionalidades para usuários: Funcionário, Contador e Gestor|
+|FR-009|BC-004|Habilitar funcionalidades por perfil|Could|Derivado|Funcionário pode realizar lançamentos; Contador pode realizar lançamentos, consultar relatórios e auditar movimentações; Gestor pode consultar relatórios.|
 
 ## 3. Non-functional Requirements
 
@@ -38,17 +38,17 @@
 | ID | Rule or Decision | Rationale | Source |
 |----|------------------|-----------|--------|
 |BR-001|Um lançamento é caracterizada por: user, date, creation_date, value (positivo ou negativo), nature (CREDITO ou DEBITO) e description |Informações pertinentes a um lançamento financeiro|Decisão de escopo|
-|BR-002|Um lançamento válido é caracterizado pelo preenchimento obrigatório de todos os campos, a data ainda não ter sido consolidada, o valor ser positivo para créditos e negativo para débitos|Como validar um lançamento|Decisão de escopo|
+|BR-002|Um lançamento válido é caracterizado pelo preenchimento obrigatório de todos os campos, pela data financeira ser igual ou posterior ao dia vigente, pelo respectivo dia financeiro estar aberto e pelo valor ser positivo para créditos e negativo para débitos.|Como validar um lançamento sem depender da disponibilidade do Serviço Consolidado.|Decisão de escopo|
 |BR-003|O saldo consolidado considera o saldo acumulado do dia anterior|Definição do cálculo do saldo|Decisão de escopo|
 |BR-004|Alterações e cancelamentos de Lançamentos não são permitidos. Lançamentos novos são permitidos apenas para o dia vigente e dias futuros|Vigência de um lançamento|Decisão de escopo|
-|BR-005|A consolidação do saldo deve acontecer diariamente, a partir da 0h local ou no próximo momento que o serviço estiver disponível|Consolidação de saldo|Decisão de escopo|
+|BR-005|A consolidação do saldo deve acontecer diariamente, a partir da 0h local, ou no próximo momento em que os recursos necessários estiverem disponíveis. Dias pendentes devem ser processados em ordem cronológica.|Consolidação e recuperação de saldo.|Decisão de escopo|
 |BR-006|A gestão de usuários se dará por um CRUD mais a autenticação por login e senha|Gestão de usuários|Decisão de escopo|
 |BR-007|Uma requisição válida será considerada perdida quando não receber uma resposta de sucesso dentro do tempo limite estabelecido, incluindo timeouts, falhas de comunicação e respostas HTTP de erro|Requisições válidas |Decisão de escopo|
 |BR-008|Usuários são caracterizados por: nome, email, login, senha e perfil |Definição de Usuário|Decisão de escopo|
-|BR-009|A consolidação definitiva de um dia somente poderá ocorrer após o encerramento do respectivo dia financeiro|Exceções de consolidação|Decisão de escopo|
+|BR-009|A consolidação definitiva de um dia somente poderá ocorrer após o encerramento do respectivo dia financeiro e a conclusão das transações de lançamento anteriormente admitidas para aquela data.|Garantir a integridade do saldo consolidado.|Decisão de escopo|
 |BR-010|Todos os serviços deverão utilizar uma configuração comum de fuso horário para determinar o dia financeiro|Disposições gerais|Decisão de escopo|
 |BR-011|O saldo inicial no primeiro dia de operação deverá ser zero |Consolidação de saldo|Decisão de escopo|
-|BR-012|Todos os dias devem gerar um saldo consolidado, independentemente da quantidade de movimentações|Consolidação de saldo|Decisão de escopo|
+|BR-012|Todos os dias, a partir da data de início da operação financeira, devem gerar um saldo consolidado, independentemente da quantidade de movimentações.|Consolidação de dias sem movimentações.|Decisão de escopo|
 
 
 ## 5. References

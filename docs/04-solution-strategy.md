@@ -23,9 +23,9 @@ Tanto o abordagens de Monolito como de Serviços independentes tem boa aderencia
 
 | ID | Unit | Responsibility | Domain | Deployment |
 |---|---|---|---|---|
-|AU-001|Serviço de lançamentos|Controle dos lançamentos|Lançamentos|Independente|
+|AU-001|Serviço de lançamentos|Controle dos lançamentos e encerramento dos dias financeiros|Lançamentos|Independente|
 |AU-002|Serviço consolidado|Saldo consolidado e relatórios|Consolidado|Independente|
-|AU-003|Módulo de usuários|Gerenciamento de Usuários|Usuários|Integrado ao Serviço de lançamentos|
+|AU-003|Módulo de usuários|Gerenciamento de usuários, autenticação e emissão de tokens JWT|Usuários|Integrado ao Serviço de lançamentos|
 |AU-004|Frontend|Interface com o Usuário|Frontend|Independente|
 
 ### Architecture Diagrams
@@ -40,8 +40,9 @@ Podem ser gerados pelo Codex a partir das decisões registradas. -->
 | Entity | Main Attributes | Owner | Integrity Rules |
 |---|---|---|---|
 |Lançamento|Id,user,date,creation_date,value (decimal positivo ou negativo),nature (CREDITO ou DEBITO),description |Lançamentos|BR-001, BR-002, BR-004|
-|User|Id,nome,email,login,senha,perfil (FUNCIONARIO, CONTADOR, GESTOR)|Usuários|BR-006, BR-008|
+|User|Id,nome,email,login,password_hash,perfil (FUNCIONARIO, CONTADOR, GESTOR)|Usuários|BR-006, BR-008|
 |Consolidado|Id, date, saldo, saldo anterior, créditos, débitos|Consolidado|BR-003, BR-005, BR-009, BR-010, BR-011, BR-012|
+|FinancialDay|date, status (OPEN ou CLOSED), closed_at|Lançamentos|BR-002, BR-004, BR-005, BR-009, BR-010|
 
 ### Persistence Strategy
 
@@ -55,104 +56,130 @@ Seguindo a mesma linha e argumentos do estitlo arquitetural, O padrão escolhido
 
 Entre as opções com estas características o PostgreSQL foi escolhido por ser bem estabelecido no mercado, possuir boa comunidade, ser gratuito e open source.
 
+Inicialmente, será utilizada uma única instância do PostgreSQL, contendo dois bancos de dados logicamente independentes, com credenciais e permissões específicas para cada serviço.
+
+Essa abordagem simplifica o deployment, preservando a propriedade dos dados, mas mantém um ponto compartilhado de falha na infraestrutura de persistência.
+
 ## 3. Integration and Resilience
 
 ### Communication Strategy
 
 | Source | Destination | Purpose | Communication Mechanism | Sync/Async |
 |---|---|---|---|---|
-|Frontend|Serviço de Lançamentos|Criar Lançamento|HTTP/REST|Sync|
-|Serviço de Lançamentos|Modulo de Usuário|Validar Perfil do Usuário|In-process (Method Call)|Sync|
-|Modulo de Usuário|PostgreSQL|Consultar Usuario|PostgreSQL Protocol|Sync|
-|Serviço de Lançamentos|PostgreSQL|Persistir Lançamento|PostgreSQL Protocol|Sync|
-|---|---|---|---|---|
-|Frontend|Serviço de Lançamentos|Listar Lançamentos do dia|HTTP/REST|Sync|
-|Serviço de Lançamentos|PostgreSQL|Consultar Lançamentos|PostgreSQL Protocol|Sync|
-|---|---|---|---|---|
-|Internal Scheduler|Serviço Consolidado|Consolidação de saldo diária automática|In-process (Scheduled Trigger)|Sync|
-|Serviço Consolidado|Serviço de Lançamentos|Listar Lançamentos do dia|HTTP/REST|Sync|
-|Serviço Consolidado|PostgreSQL|Persistir saldo consolidado|PostgreSQL Protocol|Sync|
-|---|---|---|---|---|
-|Internal Scheduler|Serviço Consolidado|Validar Consolidações diária em aberto|In-process (Startup Trigger)|Sync|
-|Serviço Consolidado|Serviço de Lançamentos|Listar Lançamentos do dia|HTTP/REST|Sync|
-|Serviço Consolidado|PostgreSQL|Persistir saldo consolidado|PostgreSQL Protocol|Sync|
-|---|---|---|---|---|
-|Frontend|Serviço Consolidado|Relatório Consolidado D-1|HTTP/REST|Sync|
-|Serviço Consolidado|Modulo de Usuário|Validar Perfil do Usuário|HTTP/REST|Sync|
-|Modulo de Usuário|PostgreSQL|Consultar Usuario|PostgreSQL Protocol|Sync|
-|Serviço Consolidado|PostgreSQL|Consultar saldo consolidado|PostgreSQL Protocol|Sync|
-|---|---|---|---|---|
-|Frontend|Serviço Consolidado|Relatório saldo parcial atual|HTTP/REST|Sync|
-|Serviço Consolidado|Modulo de Usuário|Validar Perfil do Usuário|HTTP/REST|Sync|
-|Modulo de Usuário|PostgreSQL|Consultar Usuario|PostgreSQL Protocol|Sync|
-|Serviço Consolidado|PostgreSQL|Consultar saldo consolidado|PostgreSQL Protocol|Sync|
-|Serviço Consolidado|Serviço de Lançamentos|Listar Lançamentos do dia|HTTP/REST|Sync|
-|Serviço de Lançamentos|PostgreSQL|Consultar Lançamentos|PostgreSQL Protocol|Sync|
-|---|---|---|---|---|
-|Frontend|Serviço Consolidado|Relatório Consolidado Periodo|HTTP/REST|Sync|
-|Serviço Consolidado|Modulo de Usuário|Validar Perfil do Usuário|HTTP/REST|Sync|
-|Modulo de Usuário|PostgreSQL|Consultar Usuario|PostgreSQL Protocol|Sync|
-|Serviço Consolidado|PostgreSQL|Consultar saldo consolidado|PostgreSQL Protocol|Sync|
-|---|---|---|---|---|
-|Frontend|Modulo de Usuário|CRUD de Usuário|HTTP/REST|Sync|
-|Serviço Consolidado|Modulo de Usuário|Validar Perfil do Usuário|HTTP/REST|Sync|
-|Modulo de Usuário|PostgreSQL|Consultar Usuario|PostgreSQL Protocol|Sync|
-|Modulo de Usuário|PostgreSQL|CRUD de Usuário|PostgreSQL Protocol|Sync|
-|---|---|---|---|---|
-|Frontend|Modulo de Usuário|Login/Logout|HTTP/REST|Sync|
-|Modulo de Usuário|PostgreSQL|Consultar Usuario|PostgreSQL Protocol|Sync|
-|---|---|---|---|---|
+|Frontend|Módulo de Usuários|Autenticar usuário e obter JWT|HTTP/REST|Sync|
+|Módulo de Usuários|PostgreSQL — Lançamentos|Consultar ou gerenciar usuários|PostgreSQL Protocol|Sync|
+|Frontend|Serviço de Lançamentos|Criar ou consultar lançamentos|HTTP/REST + JWT|Sync|
+|Serviço de Lançamentos|Spring Security local|Validar token e permissões|In-process|Sync|
+|Serviço de Lançamentos|PostgreSQL — Lançamentos|Controlar dias financeiros e persistir ou consultar lançamentos|PostgreSQL Protocol|Sync|
+|Internal Scheduler|Serviço Consolidado|Disparar consolidação diária|In-process (Scheduled Trigger)|Sync|
+|Internal Scheduler|Serviço Consolidado|Identificar consolidações pendentes|In-process (Startup/Periodic Trigger)|Sync|
+|Serviço Consolidado|Módulo de Usuários|Obter token de serviço para operações internas|HTTP/REST|Sync|
+|Serviço Consolidado|Serviço de Lançamentos|Solicitar encerramento do dia financeiro|HTTP/REST + Service JWT|Sync|
+|Serviço Consolidado|Serviço de Lançamentos|Consultar movimentações financeiras do dia|HTTP/REST + Service JWT|Sync|
+|Serviço Consolidado|PostgreSQL — Consolidado|Persistir ou consultar saldo consolidado|PostgreSQL Protocol|Sync|
+|Frontend|Serviço Consolidado|Consultar relatórios financeiros|HTTP/REST + JWT|Sync|
+|Serviço Consolidado|Spring Security local|Validar token e permissões|In-process|Sync|
+|Frontend|Módulo de Usuários|Gerenciar usuários|HTTP/REST + JWT|Sync|
 
 ### Consolidation and Failure Recovery
 
-A fonte da verdade para as movimentações financeiras está na tabela de lançamentos no banco de dados até o momento em que o saldo consolidado for calculado. Não deve ser possível inserir novos lançamentos após o encerramento de um dia, indepedentemente do cálculo do saldo. Registros de lançamentos são imutáveis. O usuário de acesso ao banco de dados do Serviço de Lançamentos não deve ter permissão para editar ou apagar registros da tabela de lançamento.
+O Serviço de Lançamentos é a fonte da verdade para as movimentações financeiras. Seus registros são imutáveis, independentemente da existência de saldo consolidado. A criação de novos lançamentos não depende da disponibilidade do Serviço Consolidado.
 
-Seguindo a AP-003, inicialmente o Serviço Consolidado vai obter os lançamentos através de uma requisição HTTP/REST para o Serviço de Lançamentos. Caso esta abordagem provoque prejuízos ao Serviço de Lançamentos como na NFR-001, mas não limitado a, esta decisão pode ser revista para uma solução mais elaborada.
+#### Financial Day Closure
 
-Novos lançamentos estão sujeitos a restrições das suas próprias regras de negócio, como por exemplo, a impossibilidade de lançamentos retroativos. Não existe qualquer dependência da criação de um novo lançamento para o cálculo do saldo consolidado.
+O Serviço de Lançamentos será responsável pelo controle do estado dos dias financeiros, classificados como OPEN ou CLOSED.
 
-Considerando eventuais atrasos no salvamento de lançamentos e que esta é uma operação síncrona, o evento de Consolidação de saldo disparado às 0h deverá respeitar um delay de três vezes o timeout desta requisição. Se o timeout for de 300 segundos, o delay respeitado deve ser de 900 segundos.
+A criação de um lançamento deverá ocorrer dentro de uma transação que obtenha um lock compartilhado sobre o respectivo dia financeiro. Após adquirir o lock, o serviço deverá validar o estado do dia e a sua vigência, considerando o horário atual e o fuso horário configurado.
 
-No caso de dias sem processamento após uma falha do consolidado, ao iniciar, o Serviço Consolidado validará se há dias em aberto. Encontrada a lacuna o fechamento deve iniciar imediatamente, de forma sequencial, do dia mais antigo para o mais recente. Se mais de uma instância realizar o fechamento de um dia paralelamente, ou se equivocadamente um dia já fechado for processado novamente, o uso da restrição ``UNIQUE`` sobre a data financeira e ``INSERT ... ON CONFLICT DO NOTHING`` durante a persistência no banco de dados garante que não hajam duplicações ou inconsistências.
+A operação de encerramento deverá obter um lock exclusivo sobre o mesmo dia financeiro, aguardando a conclusão das transações de lançamento previamente admitidas antes de alterar seu estado para CLOSED.
 
-Ao final da consolidação de um dia, o Serviço Consolidado deve conferir o resultado persistido. Caso o salvamento não tenha acontecido, um log de erro com a falha da consolidação deve ser gerado e a operação retentada por mais duas vezes. Se todas as 3 tentativas falharem, um outro log de erro informando que não foi possível o cálculo do consolidado deve ser criado. Se um saldo consolidado criado estiver divergente no momento da validação, um log de erro de divergência de valores deve ser criado e novos fechamentos não devem ser permitidos enquanto o problema não for solucionado.
+Cada data financeira possuirá um registro único, criado de forma concorrente segura, inclusive para dias sem movimentações.
 
-Desta forma o Serviço Consolidado valida as informações e procura por evetuais inconsistências em dois momentos distintos: ao iniciar o serviço e ao final do processamento de cada dia.  
+O encerramento não poderá ocorrer antes do término do dia financeiro. Lançamentos admitidos após a mudança de dia não poderão utilizar datas retroativas.
 
-O saldo consolidado e calculado no momento do seu fechamento e persistido para futuras consultas. Ele possui o saldo anterior, o saldo atual, a soma de todos os créditos e a soma de todos os débitos.
+Como os locks são específicos por data financeira, o encerramento de um dia anterior não deverá bloquear os lançamentos do dia vigente.
+
+#### Daily Consolidation
+
+A partir da 0h local, o Serviço Consolidado deverá:
+
+1. Identificar o próximo dia financeiro pendente.
+2. Solicitar seu encerramento ao Serviço de Lançamentos.
+3. Consultar as movimentações após a confirmação do encerramento.
+4. Recuperar o saldo consolidado anterior, considerando zero no primeiro dia de operação.
+5. Calcular e persistir o saldo consolidado.
+6. Validar o resultado persistido antes de prosseguir para o próximo dia.
+
+O saldo consolidado deverá conter a data financeira, o saldo anterior, o saldo atual e os totais de créditos e débitos.
+
+A data de início da operação financeira deverá ser configurada explicitamente e mantida estável após a inicialização do sistema.
+
+#### Failure Recovery
+
+Na inicialização e a cada 60 segundos, o Serviço Consolidado deverá verificar a existência de dias pendentes de consolidação.
+
+Dias pendentes serão processados sequencialmente, do mais antigo para o mais recente.
+
+Falhas transitórias poderão gerar até duas retentativas adicionais, após intervalos iniciais de 5 e 15 segundos. Após o esgotamento das tentativas, a falha deverá ser registrada e o dia permanecerá pendente.
+
+O encerramento e a consolidação deverão ser idempotentes. A restrição UNIQUE sobre a data financeira e a utilização de INSERT ... ON CONFLICT DO NOTHING impedirão a duplicidade dos registros consolidados.
+
+Caso um registro consolidado já exista, seu conteúdo deverá ser comparado com o resultado calculado.
+
+Divergências deverão ser registradas de forma persistente e impedir consolidações subsequentes até a resolução do problema.
+
+O ambiente demonstrativo utilizará uma única instância executora do scheduler. A execução simultânea do scheduler em múltiplas réplicas exigirá coordenação distribuída.
+
+A garantia de integridade será baseada no controle transacional, e não em delays associados aos timeouts das requisições.
 
 
 ## 4. API Design and Management
 
 | Requirement | Method | Endpoint | Responsibility | Success | Errors |
 |---|---|---|---|---|---|
-|FR-001, FR-002|POST|/api/v1/financial-entry|Criar um lançamento|201|400, 401, 403|
+|FR-001, FR-002|POST|/api/v1/financial-entry|Criar um lançamento|201|400, 401, 403, 409, 503|
 |FR-001, FR-002|GET|/api/v1/financial-entry/{id}|Recuperar um Lançamento|200|400, 401, 403, 404|
 |FR-005|GET|/api/v1/financial-entries|Recuperar Lançamentos de hoje|200, 204|400, 401, 403|
-|FR-004|GET|/api/v1/financial-entries/{date}|Recuperar Lançamentos de um dia|200, 204|400, 401, 403|
+|FR-003, FR-006|GET|/api/v1/financial-entries/{date}|Recuperar lançamentos de um dia|200|400, 401, 403|
 |FR-004|GET|/api/v1/financial-balance/report/d1|Saldo consolidado D-1|200|400, 401, 403, 404|
-|FR-005|GET|/api/v1/financial-balance/report/preliminary---|Saldo preliminar do dia atual|200, 204|400, 401, 403|
+|FR-005|GET|/api/v1/financial-balance/report/preliminary|Saldo preliminar do dia atual|200|400, 401, 403, 404, 503|
 |FR-004|GET|/api/v1/financial-balance/report/period|Saldo consolidado por período|200, 204|400, 401, 403|
 |FR-007|POST|/api/v1/user|Criar/Atualizar Usuário|201|400, 401, 403|
 |FR-007|GET|/api/v1/user/{id}|Recuperar um Usuário|200|400, 401, 403, 404|
 |FR-007|DELETE|/api/v1/user/{id}|Remover um Usuário|200|400, 401, 403|
-|FR-004, FR-005, FR-007|GET|/api/v1/user/profile/{id}|Verificar Perfil do Usuário|200|400, 401, 404|
-|FR-008|POST|/api/v1/user/login|Login um Usuário|200|400|
-|FR-008|POST|/api/v1/user/logout/{id}|Logout um Usuário|200|400, 401|
+|FR-008|POST|/api/v1/user/login|Autenticar usuário e emitir JWT|200|400, 401|
+|BR-005, BR-009|PUT|/internal/v1/financial-days/{date}/closure|Encerrar dia financeiro de forma idempotente|200|400, 401, 403, 409, 503|
+|FR-003|POST|/internal/v1/auth/token|Emitir JWT para autenticação entre serviços|200|400, 401, 403|
 
 ### API Policies
 
-- **Versioning:** Versionamento através da URI (/api/v1).
-- **Authentication:** Autenticação baseada em JWT.
+- **Versioning:** Versionamento através da URI.
+- **Authentication:** JWT com assinatura assimétrica RS256.
+- **Authorization:** RBAC baseado nos perfis presentes no JWT, com validação local em cada serviço.
+- **Service Authentication:** Utilização de identidade de serviço com permissões específicas para comunicação Machine-to-Machine (M2M).
+- **Token Expiration:** Validade inicial de 15 minutos para tokens de usuários.
 - **Data Format:** JSON com encoding UTF-8.
 - **Error Handling:** Padronização conforme RFC 9457.
 - **Documentation:** OpenAPI 3 e Swagger UI.
-- **Security:** Comunicação através de HTTPS em produção.
-- **Timeout:** 300 segundos.
-- **Idempotency:** Utilização de `Idempotency-Key` em operações de escrita.
-- **Documentation:** OpenAPI 3 e Swagger UI.
-- **Security:** HTTPS em produção.
+- **Security:** Comunicação através de HTTPS em produção e restrição de acesso às APIs internas.
+- **Idempotency:** Utilização de Idempotency-Key na criação de lançamentos, com controle persistente por usuário e operação. A reutilização da chave com conteúdo divergente deverá ser rejeitada.
 - **Observability:** Correlation ID, métricas de latência e taxa de erros.
+
+#### Timeout and Retry Policies
+
+| Operation | Initial Configuration |
+|---|---|
+| HTTP Connection Timeout | 500 ms |
+| Daily Report Client Timeout | 2 s |
+| Daily Report Processing Budget | 1,5 s |
+| Internal Consolidation Request Timeout | 5 s |
+| Database Lock Timeout | 1 s |
+| Consolidation Retry | 2 retentativas, após 5 e 15 segundos |
+| Pending Consolidation Check | 60 segundos |
+
+Os valores são configuráveis e deverão ser revisados conforme os resultados dos testes de performance e observabilidade.
+
+Timeouts de comunicação não implicam necessariamente no cancelamento da operação processada pelo servidor. Retentativas de escrita deverão preservar a chave de idempotência.
 
 ## 5. Technology Architecture
 
@@ -164,10 +191,12 @@ O saldo consolidado e calculado no momento do seu fechamento e persistido para f
 | Persistence | PostgreSQL | Integridade transacional, consistência e suporte a operações financeiras. |
 | Data Access | Spring Data JPA / Hibernate | Simplificação da persistência e do desenvolvimento. |
 | Database Migration | Flyway | Versionamento e evolução controlada do banco de dados. |
+| Concurrency Control | PostgreSQL Pessimistic Locking | Controle transacional da concorrência entre lançamentos e encerramento de dias financeiros. |
+| Frontend Framework | Angular | Desenvolvimento de interfaces componentizadas e integração com APIs REST. |
 | Service Communication | HTTP/REST + JSON | Simplicidade, interoperabilidade e baixo acoplamento tecnológico. |
 | Internal Communication | Java Method Invocation | Comunicação direta entre componentes do mesmo processo. |
 | Task Scheduling | Spring Scheduling | Agendamento da consolidação diária sem infraestrutura adicional. |
-| Authentication and Security | Spring Security + JWT | Autenticação e controle de acesso às APIs. |
+| Authentication and Security | Spring Security / JWT RS256 / RBAC | Autenticação, validação distribuída de tokens e autorização baseada em perfis. |
 | API Documentation | OpenAPI 3 / Springdoc | Documentação, publicação e exploração dos contratos das APIs. |
 | Unit Testing | JUnit 5 / Mockito | Validação isolada das regras de negócio. |
 | Integration Testing | Testcontainers | Validação utilizando dependências reais em ambientes isolados. |
@@ -184,28 +213,41 @@ O saldo consolidado e calculado no momento do seu fechamento e persistido para f
 
 | Componente | Runtime | Infraestrutura |
 |------------|---------|----------------|
-|API de lançamentos e usuários|JVM|Container Docker|
-|API de saldo consolidado|JVM|Container Docker|
-|Frontend|Angular|Container Docker|
-|Persistência|PostgreSQL|Container Docker com volume persistente|
+| API de lançamentos e usuários | JVM | Container Docker |
+| API de saldo consolidado | JVM | Container Docker |
+| Frontend | Angular / Navegador | Container Docker com servidor HTTP |
+| Banco de lançamentos e usuários | PostgreSQL | Instância PostgreSQL compartilhada |
+| Banco de saldo consolidado | PostgreSQL | Instância PostgreSQL compartilhada |
 
-Ambos os Containers Docker devem estar aptos a operações de *scalling up* e *scalling down* de forma independente. Segundo minha experiência profissional, aplicações que rodam sobre a JVM costumam ser mais sucetívies a alto consumo de memória do que alto consumo de cpu. Por este motivo, será utilizado inicialmente os valores de 20% e 80% como gatilhos para as operações de scalling. Mantendo no mínimo uma instância ativa da API de saldo consolidado e duas instâncias ativas da API de lançamentos e usuários, dada sua criticidade. Esta política pode ser revisada a qualquer momento, conforme necessidade justificada por dados de observabilidade.
+O ambiente demonstrativo será provisionado através do Docker Compose, utilizando uma instância de cada aplicação e uma instância PostgreSQL com volume persistente e dois bancos de dados independentes.
 
-O Frontend está em um Container Docker à parte por utilizar uma stack tecnológica diferente dos demais.
+Em produção, os serviços deverão permitir escalabilidade horizontal e vertical de forma independente.
 
-Neste primeiro momento, o deployment contará com apenas 1 instância do SGBD PostgreSQL, abrigando dois bancos diferentes, um para cada serviço. Em caso de necessidade justificada por dados de observabilidade, a estratégia pode ser atualizada para uma estrutura mais robusta, como por exemplo, um cluster ou instâncias do SGBD dedicadas a cada serviço.
+Inicialmente, considera-se um mínimo de duas instâncias do Serviço de Lançamentos e uma instância do Serviço Consolidado.
+
+Os valores de 20% e 80% de utilização sustentada de memória serão considerados referências iniciais para operações de redução e expansão de capacidade, juntamente com métricas de CPU, latência, Garbage Collection e taxa de erros.
+
+A escalabilidade automática, o balanceamento de carga entre réplicas e a alta disponibilidade da persistência são características previstas para produção, não obrigatórias no ambiente demonstrativo.
 
 ### Operational Strategy
 
 #### Security
 
-- Autenticação baseada em JWT e controle de acesso através do Spring Security.
-- Armazenamento de senhas utilizando hash seguro com BCrypt.
-- Utilização de credenciais de banco de dados específicas para cada serviço, seguindo o princípio do menor privilégio.
-- Restrição das permissões de atualização e exclusão dos registros de lançamentos financeiros.
-- Configuração de credenciais e informações sensíveis através de variáveis de ambiente ou mecanismos de gerenciamento de segredos.
+- Autenticação baseada em JWT com assinatura assimétrica RS256.
+- Emissão de tokens e gerenciamento de perfis centralizados no módulo de usuários.
+- Validação local de assinatura, emissor, audiência, validade e permissões em cada serviço.
+- Autorização baseada em RBAC através do Spring Security.
+- Autenticação entre serviços utilizando identidade e permissões específicas.
+- Armazenamento de senhas utilizando BCrypt.
+- Utilização de credenciais específicas para cada banco de dados, seguindo o princípio do menor privilégio.
+- Restrição das permissões de atualização e exclusão de registros financeiros imutáveis.
+- Armazenamento de credenciais e chaves privadas fora do repositório.
 - Utilização de HTTPS em ambientes de produção.
-- Prevenção da exposição de informações financeiras sensíveis, senhas e tokens nos logs.
+- Prevenção da exposição de informações sensíveis, senhas e tokens nos logs.
+
+Inicialmente, os tokens de usuários terão validade de 15 minutos. O logout será realizado pelo cliente mediante descarte do token.
+
+Alterações de perfil e desativações de usuários poderão produzir efeitos sobre tokens emitidos anteriormente somente após sua expiração. Revogação imediata, refresh tokens e rotação automatizada de chaves são possibilidades de evolução.
 
 #### Observability
 
@@ -239,6 +281,10 @@ Principais indicadores:
 - Prevenção de duplicidade através de mecanismos de idempotência e restrições de integridade no banco de dados.
 - Interrupção das consolidações subsequentes quando identificadas divergências financeiras.
 - Previsão de backups periódicos e procedimentos de restauração para ambientes de produção.
+- Controle transacional do encerramento dos dias financeiros.
+- Verificação periódica de consolidações pendentes.
+- Validação local de tokens para evitar dependências adicionais durante consultas de relatórios.
+- Configuração de timeouts específicos por operação.
 
 #### Scalability
 
@@ -269,16 +315,18 @@ As funcionalidades efetivamente implementadas e as limitações serão registrad
 |----|----------|-------------|-----------|-----------|---------|
 | ADR-001 | Arquitetura baseada em serviços independentes. | Monolito modular, EDA como estilo predominante e SOA. | Permitir isolamento de falhas e escalabilidade independente dos serviços de lançamentos e consolidado. | Maior complexidade de integração, implantação e operação. | NFR-001, NFR-002, AP-001, AP-003 |
 | ADR-002 | Integrar o módulo de usuários ao serviço de lançamentos. | Serviço de identidade independente ou provedor externo. | Reduzir a quantidade de unidades de deployment e a complexidade operacional. | Compartilhamento de recursos computacionais e do ciclo de implantação. | FR-008, AP-001, AP-003 |
-| ADR-003 | Utilizar bancos de dados independentes por serviço. | Banco de dados compartilhado. | Preservar a propriedade dos dados, reduzir o acoplamento e favorecer o isolamento de falhas. | Maior quantidade de recursos de infraestrutura e necessidade de integração entre serviços. | NFR-001, NFR-004, AP-001, AP-005 |
+| ADR-003 | Utilizar bancos logicamente independentes por serviço em uma instância PostgreSQL compartilhada no ambiente demonstrativo. | Banco compartilhado ou instâncias dedicadas. | Preservar a propriedade dos dados sem aumentar desnecessariamente a infraestrutura. | Compartilhamento dos recursos e do domínio de falha da instância PostgreSQL. | NFR-001, NFR-004, AP-001, AP-003 |
 | ADR-004 | Utilizar PostgreSQL como tecnologia de persistência. | Outros bancos relacionais ou bancos NoSQL. | Suporte a transações, precisão decimal, restrições de integridade, maturidade e ausência de custos de licenciamento do software. | Acoplamento aos recursos e características da tecnologia selecionada. | NFR-004, AP-002, AP-003, AP-005 |
 | ADR-005 | Utilizar comunicação HTTP/REST entre os serviços. | Mensageria e comunicação orientada a eventos. | Reduzir a complexidade de integração e evitar infraestrutura adicional. A direção da dependência permite preservar a disponibilidade dos lançamentos. | Dependência temporal do consolidado em relação ao serviço de lançamentos e necessidade de mecanismos de recuperação. | NFR-001, BR-005, AP-003 |
 | ADR-006 | Calcular e persistir previamente os saldos consolidados. | Calcular o saldo a cada requisição de consulta. | Reduzir processamento redundante, movimentação de dados e latência das consultas. | Necessidade de processamento periódico e mecanismos de recuperação. | NFR-002, NFR-003, BR-003, AP-002 |
 | ADR-007 | Manter os registros de lançamentos imutáveis. | Permitir alterações e exclusões de lançamentos. | Preservar a integridade e a rastreabilidade das movimentações financeiras. | Correções de lançamentos exigirão mecanismos compensatórios ou evolução das regras de negócio. | BR-004, NFR-004, AP-005 |
-| ADR-008 | Utilizar agendamento interno para processamento da consolidação. | Agendador externo ou mensageria. | Atender à periodicidade exigida sem introduzir novos componentes de infraestrutura. | Necessidade de controlar concorrência, idempotência e recuperação de execuções pendentes. | BR-005, BR-009, BR-012, AP-003 |
+| ADR-008 | Utilizar agendamento interno com execução diária e verificação periódica de consolidações pendentes. | Agendador externo ou mensageria. | Garantir processamento e recuperação sem infraestrutura adicional. | Necessidade de controlar concorrência, idempotência e execução do scheduler em múltiplas réplicas. | BR-005, BR-009, BR-012, AP-003 |
 | ADR-009 | Processar consolidações pendentes em ordem cronológica. | Processamento paralelo e independente dos dias pendentes. | Preservar a dependência entre o saldo anterior e o saldo do dia processado. | Maior tempo de recuperação quando houver muitos dias pendentes. | BR-003, BR-005, NFR-004, AP-005 |
 | ADR-010 | Utilizar Java 21 e Spring Boot. | Outros ecossistemas de desenvolvimento backend. | Aproveitar a experiência técnica existente, a maturidade do ecossistema e os recursos disponíveis para desenvolvimento, segurança, persistência e observabilidade. | Dependência do ecossistema Java e consumo de recursos da JVM. | AP-003 |
 | ADR-011 | Utilizar Docker Compose para execução local. | Kubernetes ou provisionamento manual. | Simplificar a reprodução do ambiente pelo avaliador e reduzir a complexidade operacional. | Ausência de mecanismos nativos avançados de orquestração e escalabilidade automática. | AP-003 |
-| ADR-012 | Realizar autenticação baseada em JWT. | Sessões mantidas no servidor. | Favorecer a autenticação em serviços distribuídos e reduzir a necessidade de compartilhamento de estado de sessão. | Necessidade de gerenciamento de chaves, expiração e estratégia de revogação de tokens. | FR-008, AP-001, AP-005 |
+| ADR-012 | Utilizar JWT com assinatura assimétrica e RBAC, com validação local em cada serviço. | Sessões centralizadas ou consulta remota de permissões. | Reduzir latência, dependências temporais e operações redundantes de autorização. | Alterações de permissões podem não produzir efeitos imediatos sobre tokens já emitidos. | FR-008, FR-009, NFR-002, NFR-003, AP-001, AP-002 |
+| ADR-013 | Utilizar controle transacional para encerramento do dia financeiro. | Delay associado ao timeout das requisições. | Garantir que movimentações válidas sejam consideradas no saldo consolidado. | Necessidade de gerenciamento de estados e controle de concorrência. | BR-002, BR-004, BR-009, NFR-004, AP-005 |
+| ADR-014 | Utilizar identidade de serviço para comunicação Machine-to-Machine. | Compartilhamento de credenciais de usuários ou endpoints internos sem autenticação. | Restringir as permissões das operações automatizadas de consolidação. | Necessidade de provisionamento e gerenciamento de credenciais de serviço. | FR-003, BR-005, AP-005 |
 
 ## 7. Validation Strategy
 
@@ -299,6 +347,15 @@ As funcionalidades efetivamente implementadas e as limitações serão registrad
 | NFR-004 | Reexecução da consolidação de um mesmo dia | Ausência de duplicidade ou alteração indevida do saldo consolidado. | Teste de integração |
 | BR-005 | Recuperação após indisponibilidade do consolidado | Dias pendentes processados em ordem cronológica, sem perda ou duplicidade de informações. | Teste de resiliência |
 | BR-009, BR-010 | Lançamentos próximos ao encerramento do dia financeiro | Informações atribuídas ao dia correto, respeitando o fuso horário configurado. | Testes unitários e de integração |
+| FR-009 | Acesso a funcionalidade com perfil autorizado | Operação executada corretamente. | Teste de integração |
+| FR-009 | Acesso a funcionalidade com token válido, mas perfil não autorizado | Requisição rejeitada com HTTP 403. | Teste de integração |
+| FR-008 | Utilização de token expirado ou com assinatura inválida | Requisição rejeitada com HTTP 401. | Teste de integração |
+| FR-004 | Indisponibilidade do módulo de usuários durante consulta com JWT válido | Consulta de saldo consolidado permanece disponível. | Teste de resiliência |
+| FR-003, BR-005 | Execução automática utilizando identidade de serviço | Operações internas autorizadas sem depender de usuário autenticado. | Teste de integração |
+| BR-002, BR-004, BR-009 | Lançamentos concorrentes ao encerramento do dia financeiro | Nenhuma movimentação válida omitida e nenhum lançamento retroativo admitido. | Teste de integração e concorrência |
+| FR-001, FR-002 | Retentativa de lançamento após timeout | Ausência de duplicidade para a mesma chave de idempotência. | Teste de integração |
+| BR-005 | Falha transitória de consolidação sem reinicialização do serviço | Consolidação recuperada automaticamente após restabelecimento dos recursos. | Teste de resiliência |
+| NFR-004 | Divergência durante reexecução da consolidação | Divergência registrada e consolidações subsequentes bloqueadas. | Teste de integração |
 
 ### Performance Test Parameters
 
