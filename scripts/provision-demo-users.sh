@@ -12,7 +12,7 @@ compose=(docker compose)
 if [[ "$mode" == --demo ]]; then
     env_file=.env.demo
     [[ -f "$env_file" ]] || { printf 'Run scripts/setup-local.sh --demo first.\n' >&2; exit 1; }
-    compose+=(--env-file "$env_file" --project-name cashflow-demo)
+    compose+=(--env-file "$env_file" --project-name "${DEMO_COMPOSE_PROJECT:-cashflow-demo}")
 fi
 
 for variable in DEMO_EMPLOYEE_PASSWORD DEMO_ACCOUNTANT_PASSWORD DEMO_MANAGER_PASSWORD; do

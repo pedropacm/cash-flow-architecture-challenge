@@ -83,6 +83,7 @@ class ReportSecurity {
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/v3/api-docs", "/v3/api-docs/**",
                                 "/swagger-ui.html", "/swagger-ui/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/metrics/http.server.requests").hasRole("GESTOR")
                         .requestMatchers(HttpMethod.GET, "/api/v1/financial-balance/report/d1",
                                 "/api/v1/financial-balance/report/period").hasAnyRole("CONTADOR", "GESTOR")
                         .anyRequest().denyAll())

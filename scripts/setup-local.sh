@@ -15,7 +15,7 @@ compose=(docker compose)
 if [[ "$mode" == --demo ]]; then
     env_file=.env.demo
     key_dir=secrets/demo
-    compose+=(--project-name cashflow-demo)
+    compose+=(--project-name "${DEMO_COMPOSE_PROJECT:-cashflow-demo}")
 fi
 
 if [[ -e "$env_file" || -L "$env_file" ]]; then
@@ -55,7 +55,7 @@ print(f"ENTRIES_CONTAINER_USER={os.getuid()}:{os.getgid()}")
 print(f"ENTRIES_JWT_PRIVATE_KEY_FILE=./{key_dir}/entries-jwt-private.pem")
 print(f"ENTRIES_JWT_PUBLIC_KEY_FILE=./{key_dir}/entries-jwt-public.pem")
 if demo:
-    print("COMPOSE_PROJECT_NAME=cashflow-demo")
+    print(f"COMPOSE_PROJECT_NAME={os.environ.get('DEMO_COMPOSE_PROJECT', 'cashflow-demo')}")
     print("FRONTEND_PORT=18080")
     print("ENTRIES_PORT=18081")
     print("CONSOLIDATION_PORT=18082")
