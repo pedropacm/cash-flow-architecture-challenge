@@ -73,6 +73,8 @@ services:
 
   frontend:
     build: ./frontend
+    environment:
+      FINANCIAL_ZONE: ${FINANCIAL_ZONE:-America/Sao_Paulo}
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-8080}:80"
 

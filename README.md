@@ -41,7 +41,7 @@
 
 ## Execução local
 
-[Project bootstrap](docs/project-bootstrap.md)
+[Project bootstrap](docs/project-bootstrap.md) · [Frontend and demo accounts](docs/frontend-integration.md)
 
 ## Testes e validação
 

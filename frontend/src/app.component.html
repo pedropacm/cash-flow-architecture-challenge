@@ -1,0 +1,138 @@
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">↗</span>
+      <span>Fluxo de caixa</span>
+    </div>
+    @if (profile(); as currentProfile) {
+      <div class="session">
+        <span class="profile">{{ currentProfile }}</span>
+        <button class="button secondary" type="button" (click)="logout()">Sair</button>
+      </div>
+    }
+  </div>
+</header>
+
+@if (!profile()) {
+  <main class="login-layout">
+    <section class="login-intro" aria-labelledby="login-heading">
+      <p class="eyebrow">Gestão financeira</p>
+      <h1 id="login-heading">Acompanhe o caixa da sua operação.</h1>
+      <p>Registre movimentações e consulte os saldos consolidados de acordo com o seu perfil.</p>
+    </section>
+    <section class="panel login-panel" aria-labelledby="access-heading">
+      <h2 id="access-heading">Entrar</h2>
+      <p class="muted">Use suas credenciais para acessar o sistema.</p>
+      <form (submit)="login($event, username, password)" [attr.aria-busy]="loginBusy()">
+        <label>Usuário
+          <input #username name="username" autocomplete="username" required>
+        </label>
+        <label>Senha
+          <input #password name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button primary" type="submit" [disabled]="loginBusy()">
+          {{ loginBusy() ? 'Entrando…' : 'Acessar' }}
+        </button>
+      </form>
+      @if (loginMessage(); as message) {
+        <p [class]="'notice ' + message.kind" role="status">{{ message.text }}</p>
+      }
+    </section>
+  </main>
+} @else {
+  <main class="workspace">
+    <div class="workspace-heading">
+      <p class="eyebrow">Gestão financeira</p>
+      <h1>{{ view() === 'entries' ? 'Lançamentos' : 'Relatórios' }}</h1>
+    </div>
+    <nav class="views" aria-label="Áreas disponíveis">
+      @if (canPost()) {
+        <button type="button" [attr.aria-pressed]="view() === 'entries'" (click)="select('entries')">Lançamentos</button>
+      }
+      @if (canReport()) {
+        <button type="button" [attr.aria-pressed]="view() === 'reports'" (click)="select('reports')">Relatórios</button>
+      }
+    </nav>
+
+    @if (canPost()) {
+      <section class="panel" [hidden]="view() !== 'entries'" aria-labelledby="entry-heading">
+        <h2 id="entry-heading">Novo lançamento</h2>
+        <p class="muted">Informe o valor sem sinal. O tipo da movimentação define se é crédito ou débito.</p>
+        <form (submit)="postEntry($event, financialDate, nature, amount, description)" [attr.aria-busy]="posting()">
+          <fieldset [disabled]="posting()">
+            <div class="entry-fields">
+              <label>Data financeira
+                <input #financialDate name="financial-date" type="date" required [value]="entryDate()"
+                  (change)="entryDate.set(financialDate.value)">
+              </label>
+              <label>Tipo
+                <select #nature name="nature"><option value="CREDITO">Crédito</option><option value="DEBITO">Débito</option></select>
+              </label>
+              <label>Valor (R$)
+                <input #amount name="amount" inputmode="decimal" placeholder="0,00" required>
+              </label>
+              <label class="full">Descrição
+                <textarea #description name="description" rows="3" placeholder="Ex.: Recebimento de venda" required></textarea>
+              </label>
+            </div>
+            <button class="button primary" type="submit" [disabled]="posting()">
+              {{ posting() ? 'Registrando…' : 'Registrar lançamento' }}
+            </button>
+          </fieldset>
+        </form>
+        @if (entryMessage(); as message) {
+          <p [class]="'notice ' + message.kind" role="status">{{ message.text }}</p>
+        }
+      </section>
+    }
+
+    @if (canReport()) {
+      <section class="panel" [hidden]="view() !== 'reports'" aria-labelledby="report-heading" [attr.aria-busy]="reporting()">
+        <h2 id="report-heading">Saldos consolidados</h2>
+        <p class="muted">Consulte o dia financeiro anterior (D-1) ou informe um período.</p>
+        <form (submit)="loadReport($event, from.value, to.value)">
+          <fieldset [disabled]="reporting()">
+            <div class="report-fields">
+              <label>Data inicial
+                <input #from type="date" name="start-date" required [value]="periodStart()" (change)="periodStart.set(from.value)">
+              </label>
+              <label>Data final
+                <input #to type="date" name="end-date" required [value]="periodEnd()" (change)="periodEnd.set(to.value)">
+              </label>
+              <button class="button primary" type="submit">Consultar período</button>
+              <button class="button secondary" type="button" (click)="loadReport()">Consultar D-1</button>
+            </div>
+          </fieldset>
+        </form>
+        @if (reporting()) {
+          <p class="notice neutral" role="status">Consultando saldos consolidados…</p>
+        }
+        @if (reportMessage(); as message) {
+          <p [class]="'notice ' + message.kind" role="status">{{ message.text }}</p>
+        }
+        @if (report(); as result) {
+          @if (result.rows.length > 0) {
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Tabela de saldos consolidados">
+              <table>
+                <caption>{{ result.period ? 'Saldos por dia' : 'Saldo do dia anterior' }}</caption>
+                <thead><tr><th scope="col">Data</th><th scope="col">Saldo anterior</th>
+                  <th scope="col">Créditos</th><th scope="col">Débitos</th><th scope="col">Saldo final</th></tr></thead>
+                <tbody>
+                  @for (row of result.rows; track row.date) {
+                    <tr>
+                      <th scope="row">{{ dateLabel(row.date) }}</th>
+                      <td>{{ money(row.previousBalance) }}</td>
+                      <td>{{ money(row.credits) }}</td>
+                      <td>{{ money(row.debits) }}</td>
+                      <td class="balance">{{ money(row.balance) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      </section>
+    }
+  </main>
+}
