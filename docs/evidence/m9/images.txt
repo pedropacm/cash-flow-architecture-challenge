@@ -1,0 +1,5 @@
+CONTAINER                                  REPOSITORY                               TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+cashflow-m9-ae2dc4327e7b-consolidation-1   cashflow-m9-ae2dc4327e7b-consolidation   latest              linux/amd64         706b1c590148        528MB               25 seconds ago
+cashflow-m9-ae2dc4327e7b-entries-1         cashflow-m9-ae2dc4327e7b-entries         latest              linux/amd64         ddd7d18242f8        528MB               30 seconds ago
+cashflow-m9-ae2dc4327e7b-frontend-1        cashflow-m9-ae2dc4327e7b-frontend        latest              linux/amd64         294f3a3857af        92.7MB              46 minutes ago
+cashflow-m9-ae2dc4327e7b-postgres-1        postgres                                 17.7-bookworm       linux/amd64         86e0b703649d        619MB               10 months ago
