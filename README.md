@@ -41,7 +41,7 @@
 
 ## Execução local
 
-<!-- Documentar pré-requisitos e instruções de execução. -->
+[Project bootstrap](docs/project-bootstrap.md)
 
 ## Testes e validação
 

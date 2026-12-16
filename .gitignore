@@ -26,3 +26,7 @@ private/
 target/
 build/
 .gradle/
+# Angular and Node.js
+node_modules/
+dist/
+.angular/
