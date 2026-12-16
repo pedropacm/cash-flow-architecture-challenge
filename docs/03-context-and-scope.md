@@ -16,7 +16,11 @@ O Sistema de Fluxo de Caixa é responsável pelo controle da movimentação fina
 
 ## 3.3 In Scope
 
+O projeto cobrirá os requisitos pertinentes aos lançamentos financeiros e geração de relatório. De forma complementar, para garantir cenários de uso fim-a-fim, também serão contemplados requisitos referentes a usuários e, opcionalmente, auditoria. 
+
 ## 3.4 Out of Scope
+
+Integração com qualquer serviço externo. Requisitos que vinculem resultados financeiros a objetivos da empresa ou semelhantes.
 
 ## 3.5 Architecture Scope
 
@@ -32,7 +36,7 @@ O Sistema de Fluxo de Caixa é responsável pelo controle da movimentação fina
 | ID | Deliverable | Description | Completion Criteria |
 |----|-------------|-------------|---------------------|
 | DEL-001 | Architecture Documentation | Documentação da arquitetura proposta. | Domínios em escopo documentados e revisados. |
-| DEL-002 | Working Application | Implementação funcional da solução de agendamento. | Funcionalidades comprometidas operacionais. |
+| DEL-002 | Working Application | Implementação funcional da solução de fluxo de caixa | Funcionalidades comprometidas operacionais. |
 | DEL-003 | Automated Tests | Conjunto de testes automatizados. | Cenários críticos validados. |
 | DEL-004 | Deployment Environment | Ambiente para execução da solução. | Solução executável seguindo instruções documentadas. |
 | DEL-005 | Operational Documentation | Documentação de operação da solução. | Procedimentos de operação e diagnóstico documentados. |

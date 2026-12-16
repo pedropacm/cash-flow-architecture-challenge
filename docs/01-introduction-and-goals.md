@@ -6,7 +6,7 @@ Uma empresa precisa aprimorar a sua gestão. É gerado diariamente um volume de 
 
 ## 1.2 Business Problem
 
-A empresa não tem uma solução de fluxo de caixa capaz de atender a sua demanda, gerir os dados e gerar insights. 
+A empresa tem a necessidade de uma solução de fluxo de caixa capaz de atender a sua demanda, gerir os dados e gerar insights. 
 
 ## 1.3 Business Needs
 
@@ -30,9 +30,9 @@ Maior controle sobre receitas e despesas. Acompanhar a evolução dos resultados
 |Funcional|Registrar lançamentos|
 |Funcional|Calcular consolidado diário|
 |Funcional|Gerar relatório consolidado|
-|Não funcional|Isolamento entre lançamentos e consolidado|
-|Não funcional|Suportar carga de 50 requisições/segundo|
-|Não funcional|Perda máxima de 5% das requisições|
+|Não funcional|Instabilidades na consolidação diária do fluxo de caixa não podem afetar o lançamento de movimentações financeiras|
+|Não funcional|Suportar carga de 50 requisições/segundo para o serviço consolidado diário|
+|Não funcional|Perda máxima de 5% das requisições para o serviço consolidado diário|
 
 ## 1.7 Architecture Quality Goals
 

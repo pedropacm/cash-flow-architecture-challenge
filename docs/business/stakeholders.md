@@ -16,7 +16,7 @@
 |CON-002|STK-001|Que a empresa consiga atingir os resultados financeiros planejados|Low|Inferência|
 |CON-003|STK-001, STK-002|O relatório financeiro é atualizado diariamente|Critical|Especificação do desafio|
 |CON-004|STK-002|Conseguir conferir facilmente os dados em caso de auditoria|Critical|Inferência|
-|CON-005|STK-003|Não perder as informações inseridas em caso de instabilidade do sistema|Critical|Especificação do desafio|
+|CON-005|STK-003|Não perder as informações inseridas em caso de instabilidade do sistema|Critical|Inferência|
 |CON-006|STK-003|Gastar o menor tempo possível para fazer os lançamentos financeiros diário|High|Inferência|
 
 ## Engagement Strategy
