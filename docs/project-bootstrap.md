@@ -13,7 +13,7 @@ Use Java 21 and Node.js 24 with npm.
 
 ## Run and verify
 
-Use Docker with Compose, Bash, curl, and jq. Copy `.env.example` to `.env` and set distinct local passwords. Keep `.env` private. Follow the [entries provisioning instructions](financial-entries.md) to configure authentication and prepare existing database volumes. Database initialization runs only when the Compose volume is empty.
+Use Docker with Compose, Bash, curl, and jq. Copy `.env.example` to `.env` and set distinct local passwords. Keep `.env` private. Follow the [entries provisioning instructions](financial-entries.md) and [consolidation configuration](consolidation.md) to configure authentication, the shared financial calendar, and existing database volumes. Database initialization runs only when the Compose volume is empty.
 
 ```sh
 docker compose up --build --detach
@@ -31,7 +31,7 @@ The smoke test checks both health endpoints, the frontend response, database acc
 
 To change a host port, export `FRONTEND_PORT`, `ENTRIES_PORT`, or `CONSOLIDATION_PORT` before launching Compose and running the smoke test.
 
-The infrastructure smoke test covers application startup and database connectivity. See the service documentation for the entries API and its integration tests.
+The infrastructure smoke test covers application startup and database connectivity. See the service documentation for the Entries and Consolidation APIs and their integration tests.
 
 ## Validation record
 

@@ -5,7 +5,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,14 +18,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class EntryService {
     private final EntryStore store;
     private final Clock clock;
-    private final ZoneId financialZone;
+    private final FinancialCalendar calendar;
     private final long lockTimeoutMillis;
 
-    EntryService(EntryStore store, Clock clock, @Value("${entries.financial-zone}") String financialZone,
+    EntryService(EntryStore store, Clock clock, FinancialCalendar calendar,
                  @Value("${entries.lock-timeout}") Duration lockTimeout) {
         this.store = store;
         this.clock = clock;
-        this.financialZone = ZoneId.of(financialZone);
+        this.calendar = calendar;
         this.lockTimeoutMillis = lockTimeout.toMillis();
         if (lockTimeoutMillis <= 0 || lockTimeoutMillis > Integer.MAX_VALUE) {
             throw new IllegalArgumentException("Invalid PostgreSQL lock timeout");
@@ -54,7 +53,8 @@ public class EntryService {
         store.ensureDay(request.date());
         FinancialDay day = store.lockDayForEntry(request.date());
         Instant now = clock.instant();
-        if (day.isClosed() || request.date().isBefore(financialDate(now))) {
+        if (day.isClosed() || request.date().isBefore(financialDate(now))
+                || request.date().isBefore(calendar.startDate())) {
             // A concurrent creation can commit while this request waits for the day lock.
             return store.findByKey(user, key).map(entry -> replay(entry, request))
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "Financial day is no longer open"));
@@ -85,7 +85,7 @@ public class EntryService {
     public List<FinancialEntry> findClosedDayEntries(LocalDate date) {
         validateDate(date);
         if (!store.isClosed(date)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Financial day must be closed");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Financial day must be closed");
         }
         return store.findForDay(date);
     }
@@ -97,7 +97,7 @@ public class EntryService {
     }
 
     private LocalDate financialDate(Instant now) {
-        return now.atZone(financialZone).toLocalDate();
+        return now.atZone(calendar.zone()).toLocalDate();
     }
 
     private static FinancialEntry replay(FinancialEntry existing, CreateEntryRequest request) {

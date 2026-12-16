@@ -35,9 +35,9 @@ Swagger UI is served at `/swagger-ui.html` and OpenAPI at `/v3/api-docs`.
 - `GET /api/v1/financial-entry/{id}` returns a record owned by the authenticated employee or accountant.
 - `POST /internal/v1/auth/token` accepts HTTP Basic credentials for the service identity. It issues an RS256 token with audience `cash-flow-entries` and separate `financial-days:close` and `financial-entries:read-closed` scopes. Configure HTTPS and restrict internal routes at the deployment boundary outside local development.
 - `PUT /internal/v1/financial-days/{date}/closure` requires the closure scope. An ended day with no activity can be closed. A repeated request preserves the original closure timestamp.
-- `GET /api/v1/financial-entries/{date}` requires the closed-entry scope. It returns a list for a closed day (including an empty list) and HTTP 400 for a day that has not closed.
+- `GET /api/v1/financial-entries/{date}` requires the closed-entry scope. It returns a list for a closed day (including an empty list) and HTTP 409 for a day that has not closed.
 
-Use a common `FINANCIAL_ZONE` across services. The runtime database role has insert and read access to entries. Flyway uses a separate owner credential. The database stores monetary values as PostgreSQL `numeric`, and the service uses `BigDecimal`. Creation uses a shared row lock, and closure uses an exclusive row lock on the same date. Both run in PostgreSQL transactions, with a default lock timeout of one second.
+Set a common `FINANCIAL_START_DATE` and `FINANCIAL_ZONE` across services as described in [Consolidation](consolidation.md). Entries refuses startup when this date would omit a previously stored entry or when the configuration differs from its stored calendar. The runtime database role has insert and read access to entries. Flyway uses a separate owner credential. The database stores monetary values as PostgreSQL `numeric`, and the service uses `BigDecimal`. Creation uses a shared row lock, and closure uses an exclusive row lock on the same date. Both run in PostgreSQL transactions, with a default lock timeout of one second.
 
 ## Verify
 

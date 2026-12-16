@@ -1,3 +1,8 @@
+x-financial-calendar: &financial-calendar
+  FINANCIAL_START_DATE: ${FINANCIAL_START_DATE:?Set FINANCIAL_START_DATE}
+  FINANCIAL_ZONE: ${FINANCIAL_ZONE:-America/Sao_Paulo}
+  ENTRIES_JWT_ISSUER: ${ENTRIES_JWT_ISSUER:-cash-flow-entries}
+
 services:
   postgres:
     image: postgres:17.7-bookworm
@@ -23,12 +28,12 @@ services:
       args:
         SERVICE: entries
     environment:
+      <<: *financial-calendar
       DB_URL: jdbc:postgresql://postgres:5432/entries
       DB_USER: entries_app
       DB_PASSWORD: ${ENTRIES_APP_DB_PASSWORD:?Set ENTRIES_APP_DB_PASSWORD}
       ENTRIES_MIGRATION_USER: entries
       ENTRIES_MIGRATION_PASSWORD: ${ENTRIES_DB_PASSWORD:?Set ENTRIES_DB_PASSWORD}
-      FINANCIAL_ZONE: ${FINANCIAL_ZONE:-America/Sao_Paulo}
       ENTRIES_JWT_PRIVATE_KEY: file:/run/secrets/entries-jwt-private.pem
       ENTRIES_JWT_PUBLIC_KEY: file:/run/secrets/entries-jwt-public.pem
       ENTRIES_SERVICE_PASSWORD_HASH: ${ENTRIES_SERVICE_PASSWORD_HASH:?Set ENTRIES_SERVICE_PASSWORD_HASH}
@@ -44,14 +49,22 @@ services:
         condition: service_healthy
 
   consolidation:
+    user: "${ENTRIES_CONTAINER_USER:-1000:1000}"
     build:
       context: ./backend
       args:
         SERVICE: consolidation
     environment:
+      <<: *financial-calendar
       DB_URL: jdbc:postgresql://postgres:5432/consolidation
       DB_USER: consolidation
       DB_PASSWORD: ${CONSOLIDATION_DB_PASSWORD:?Set CONSOLIDATION_DB_PASSWORD}
+      ENTRIES_BASE_URL: http://entries:8080
+      ENTRIES_SERVICE_PASSWORD: ${ENTRIES_SERVICE_PASSWORD:?Set ENTRIES_SERVICE_PASSWORD}
+      ENTRIES_JWT_PUBLIC_KEY: file:/run/secrets/entries-jwt-public.pem
+    secrets:
+      - source: entries-jwt-public
+        target: entries-jwt-public.pem
     ports:
       - "127.0.0.1:${CONSOLIDATION_PORT:-8082}:8080"
     depends_on:

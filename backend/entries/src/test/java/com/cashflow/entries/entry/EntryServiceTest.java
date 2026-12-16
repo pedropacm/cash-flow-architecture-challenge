@@ -12,6 +12,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,7 +27,13 @@ class EntryServiceTest {
     private static final UUID USER = UUID.randomUUID();
     private final EntryStore store = mock(EntryStore.class);
     private final Clock clock = mock(Clock.class);
-    private final EntryService service = new EntryService(store, clock, "America/Sao_Paulo", Duration.ofSeconds(1));
+    private final FinancialCalendar calendar = mock(FinancialCalendar.class);
+    private final EntryService service = new EntryService(store, clock, calendar, Duration.ofSeconds(1));
+
+    EntryServiceTest() {
+        when(calendar.zone()).thenReturn(ZoneId.of("America/Sao_Paulo"));
+        when(calendar.startDate()).thenReturn(TODAY.minusYears(1));
+    }
 
     @Test
     void replaysTheSameDecimalAfterTheFinancialDayEnds() {
@@ -65,7 +72,7 @@ class EntryServiceTest {
     @Test
     void refusesClosureBeforeLocalMidnight() {
         var beforeMidnight = Clock.fixed(NOW.minusNanos(1), ZoneOffset.UTC);
-        var localService = new EntryService(store, beforeMidnight, "America/Sao_Paulo", Duration.ofSeconds(1));
+        var localService = new EntryService(store, beforeMidnight, calendar, Duration.ofSeconds(1));
 
         assertThatThrownBy(() -> localService.close(TODAY.minusDays(1)))
                 .isInstanceOfSatisfying(ResponseStatusException.class, error ->

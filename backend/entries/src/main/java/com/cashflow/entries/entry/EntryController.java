@@ -23,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "bearerAuth")
 class EntryController {
     private final EntryService service;
+    private final FinancialCalendar calendar;
 
-    EntryController(EntryService service) {
+    EntryController(EntryService service, FinancialCalendar calendar) {
         this.service = service;
+        this.calendar = calendar;
     }
 
     @PostMapping("/api/v1/financial-entry")
@@ -44,12 +46,17 @@ class EntryController {
     }
 
     @GetMapping("/api/v1/financial-entries/{date}")
-    List<FinancialEntry> getClosedDay(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+    @ApiResponse(responseCode = "409", description = "Financial day is not closed")
+    List<FinancialEntry> getClosedDay(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestHeader(value = "X-Financial-Calendar", required = false) String remoteCalendar) {
+        calendar.verify(remoteCalendar);
         return service.findClosedDayEntries(date);
     }
 
     @PutMapping("/internal/v1/financial-days/{date}/closure")
-    FinancialDay close(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+    FinancialDay close(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestHeader(value = "X-Financial-Calendar", required = false) String remoteCalendar) {
+        calendar.verify(remoteCalendar);
         return service.close(date);
     }
 }

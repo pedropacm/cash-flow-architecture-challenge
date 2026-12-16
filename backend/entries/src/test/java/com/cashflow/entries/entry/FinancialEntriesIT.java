@@ -93,6 +93,7 @@ class FinancialEntriesIT {
         String hash = new BCryptPasswordEncoder().encode(SERVICE_PASSWORD);
         properties.add("ENTRIES_SERVICE_PASSWORD_HASH", () -> hash);
         properties.add("entries.lock-timeout", () -> "1s");
+        properties.add("FINANCIAL_START_DATE", () -> "2020-01-01");
     }
 
     @Autowired MockMvc mvc;
@@ -258,11 +259,23 @@ class FinancialEntriesIT {
         var date = today().minusYears(1);
         close(token, today()).andExpect(status().isConflict());
         mvc.perform(get("/api/v1/financial-entries/" + date).header("Authorization", bearer(token)))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isConflict());
         var closed = body(close(token, date).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CLOSED")));
         close(token, date).andExpect(status().isOk()).andExpect(jsonPath("$.closed_at").value(closed.get("closed_at").asText()));
         mvc.perform(get("/api/v1/financial-entries/" + date).header("Authorization", bearer(token)))
                 .andExpect(status().isOk()).andExpect(content().json("[]"));
+    }
+
+    @Test
+    void rejectsMismatchedCalendarBeforeClosingTheDay() throws Exception {
+        String token = serviceToken();
+        LocalDate date = today().minusYears(2);
+        mvc.perform(put("/internal/v1/financial-days/" + date + "/closure").header("Authorization", bearer(token))
+                        .header("X-Financial-Calendar", "2020-01-02@America/Sao_Paulo"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/financial-entries/" + date)
+                        .header("Authorization", bearer(token)))
+                .andExpect(status().isConflict());
     }
 
     @Test

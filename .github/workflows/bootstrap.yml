@@ -58,7 +58,11 @@ jobs:
           mkdir -p secrets
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/entries-jwt-private.pem
           openssl pkey -in secrets/entries-jwt-private.pem -pubout -out secrets/entries-jwt-public.pem
-          service_hash="$(python -c 'import bcrypt, secrets; print(bcrypt.hashpw(secrets.token_hex(24).encode(), bcrypt.gensalt()).decode())')"
+          service_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$service_password"
+          service_hash="$(printf '%s' "$service_password" | python -c 'import bcrypt, sys; print(bcrypt.hashpw(sys.stdin.buffer.read(), bcrypt.gensalt()).decode())')"
+          printf 'ENTRIES_SERVICE_PASSWORD=%s\n' "$service_password" >> "$GITHUB_ENV"
+          printf 'FINANCIAL_START_DATE=%s\n' "$(TZ=America/Sao_Paulo date +%F)" >> "$GITHUB_ENV"
           echo "::add-mask::$service_hash"
           printf 'ENTRIES_SERVICE_PASSWORD_HASH=%s\n' "$service_hash" >> "$GITHUB_ENV"
           printf 'ENTRIES_CONTAINER_USER=%s:%s\n' "$(id -u)" "$(id -g)" >> "$GITHUB_ENV"
