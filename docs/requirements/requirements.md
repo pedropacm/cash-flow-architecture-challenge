@@ -43,10 +43,10 @@
 |BR-004|Alterações e cancelamentos de Lançamentos não são permitidos. Lançamentos novos são permitidos apenas para o dia vigente e dias futuros|Vigência de um lançamento|Decisão de escopo|
 |BR-005|A consolidação do saldo deve acontecer diariamente, a partir da 0h local ou no próximo momento que o serviço estiver disponível|Consolidação de saldo|Decisão de escopo|
 |BR-006|A gestão de usuários se dará por um CRUD mais a autenticação por login e senha|Gestão de usuários|Decisão de escopo|
-|BR-007|Respostas com status HTTP 4xx ou 5xx caracterizam uma requisição perdida|Requisições válidas |Decisão de escopo|
+|BR-007|Uma requisição válida será considerada perdida quando não receber uma resposta de sucesso dentro do tempo limite estabelecido, incluindo timeouts, falhas de comunicação e respostas HTTP de erro|Requisições válidas |Decisão de escopo|
 |BR-008|Usuários são caracterizados por: nome, email, login, senha e perfil |Definição de Usuário|Decisão de escopo|
-|BR-009|Caso aconteça, excepcionalmente, a consolidação prematura de um dia, este não aceitará mais lançamentos|Exceções de consolidação|Decisão de escopo|
-|BR-010|A configuração de fuso-horário deve seguir a configuração do servidor onde o serviço está sendo executado|Disposições gerais|Decisão de escopo|
+|BR-009|A consolidação definitiva de um dia somente poderá ocorrer após o encerramento do respectivo dia financeiro|Exceções de consolidação|Decisão de escopo|
+|BR-010|Todos os serviços deverão utilizar uma configuração comum de fuso horário para determinar o dia financeiro|Disposições gerais|Decisão de escopo|
 |BR-011|O saldo inicial no primeiro dia de operação deverá ser zero |Consolidação de saldo|Decisão de escopo|
 |BR-012|Todos os dias devem gerar um saldo consolidado, independentemente da quantidade de movimentações|Consolidação de saldo|Decisão de escopo|
 
