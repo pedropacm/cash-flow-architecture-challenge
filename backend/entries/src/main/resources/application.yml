@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: entries
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  flyway:
+    url: ${DB_URL}
+    user: ${ENTRIES_MIGRATION_USER}
+    password: ${ENTRIES_MIGRATION_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+  mvc:
+    problemdetails:
+      enabled: true
+financial:
+  start-date: ${FINANCIAL_START_DATE}
+  zone: ${FINANCIAL_ZONE:America/Sao_Paulo}
+entries:
+  lock-timeout: ${ENTRIES_LOCK_TIMEOUT:1s}
+  security:
+    issuer: ${ENTRIES_JWT_ISSUER:cash-flow-entries}
+    private-key: ${ENTRIES_JWT_PRIVATE_KEY}
+    public-key: ${ENTRIES_JWT_PUBLIC_KEY}
+    service-password-hash: ${ENTRIES_SERVICE_PASSWORD_HASH}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+logging:
+  pattern:
+    level: "%5p [correlationId=%X{correlationId}]"

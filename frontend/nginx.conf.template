@@ -1,0 +1,46 @@
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    resolver 127.0.0.11 valid=5s ipv6=off;
+
+    proxy_http_version 1.1;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 10s;
+    proxy_set_header Host $host;
+
+    location = /api/v1/user/login {
+        set $entries http://entries:8080;
+        proxy_pass $entries/api/v1/user/login;
+    }
+
+    location = /api/v1/financial-entry {
+        set $entries http://entries:8080;
+        proxy_pass $entries/api/v1/financial-entry;
+    }
+
+    location ~ "^/api/v1/financial-entry/(?<entry_id>[0-9a-fA-F-]{36})$" {
+        set $entries http://entries:8080;
+        proxy_pass $entries/api/v1/financial-entry/$entry_id;
+    }
+
+    location = /api/v1/financial-balance/report/d1 {
+        set $consolidation http://consolidation:8080;
+        proxy_pass $consolidation/api/v1/financial-balance/report/d1;
+    }
+
+    location = /api/v1/financial-balance/report/period {
+        set $consolidation http://consolidation:8080;
+        proxy_pass $consolidation/api/v1/financial-balance/report/period$is_args$args;
+    }
+
+    location = /financial-calendar.json {
+        default_type application/json;
+        add_header Cache-Control "no-store";
+        return 200 '{"timeZone":"${FINANCIAL_ZONE}"}';
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}

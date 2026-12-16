@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: consolidation
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+financial:
+  start-date: ${FINANCIAL_START_DATE}
+  zone: ${FINANCIAL_ZONE:America/Sao_Paulo}
+consolidation:
+  entries-url: ${ENTRIES_BASE_URL}
+  service-password: ${ENTRIES_SERVICE_PASSWORD}
+  connect-timeout: ${CONSOLIDATION_CONNECT_TIMEOUT:500ms}
+  request-timeout: ${CONSOLIDATION_REQUEST_TIMEOUT:5s}
+  recovery-interval: ${CONSOLIDATION_RECOVERY_INTERVAL:60s}
+  first-retry-delay: ${CONSOLIDATION_FIRST_RETRY_DELAY:5s}
+  second-retry-delay: ${CONSOLIDATION_SECOND_RETRY_DELAY:15s}
+  security:
+    issuer: ${ENTRIES_JWT_ISSUER:cash-flow-entries}
+    public-key: ${ENTRIES_JWT_PUBLIC_KEY}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+logging:
+  pattern:
+    level: "%5p [correlationId=%X{correlationId}]"

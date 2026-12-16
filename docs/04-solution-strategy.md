@@ -30,8 +30,35 @@ Tanto o abordagens de Monolito como de Serviços independentes tem boa aderencia
 
 ### Architecture Diagrams
 
-<!-- C4 System Context e Container Diagram.
-Podem ser gerados pelo Codex a partir das decisões registradas. -->
+#### Contexto do sistema (C4)
+
+```mermaid
+flowchart LR
+    employee["Funcionário"] -->|"Registra créditos e débitos"| system["Sistema de Fluxo de Caixa"]
+    accountant["Contador"] -->|"Registra lançamentos e consulta saldos"| system
+    manager["Gestor"] -->|"Consulta saldos"| system
+```
+
+#### Contêineres (C4)
+
+```mermaid
+flowchart LR
+    users["Funcionário, Contador e Gestor"] -->|"HTTP, mesma origem"| web
+    subgraph system["Sistema de Fluxo de Caixa"]
+        web["Frontend · Angular / Nginx"]
+        entries["Serviço de Lançamentos · Spring Boot<br/>Inclui o módulo de usuários"]
+        consolidation["Serviço Consolidado · Spring Boot<br/>Inclui o agendador"]
+        subgraph postgres["Instância PostgreSQL"]
+            edb[("Banco de lançamentos")]
+            cdb[("Banco de consolidados")]
+        end
+        web -->|"REST: login e lançamentos"| entries
+        web -->|"REST: relatórios + JWT"| consolidation
+        consolidation -->|"REST: autenticação M2M, fechamento e leitura"| entries
+        entries --> edb
+        consolidation --> cdb
+    end
+```
 
 ## 2. Data Architecture
 
@@ -146,7 +173,7 @@ A garantia de integridade será baseada no controle transacional, e não em dela
 |FR-001, FR-002|POST|/api/v1/financial-entry|Criar um lançamento|201|400, 401, 403, 409, 503|
 |FR-001, FR-002|GET|/api/v1/financial-entry/{id}|Recuperar um Lançamento|200|400, 401, 403, 404|
 |FR-005|GET|/api/v1/financial-entries|Recuperar Lançamentos de hoje|200, 204|400, 401, 403|
-|FR-003, FR-006|GET|/api/v1/financial-entries/{date}|Recuperar lançamentos de um dia|200|400, 401, 403|
+|FR-003, FR-006|GET|/api/v1/financial-entries/{date}|Recuperar lançamentos de um dia|200|400, 401, 403, 409|
 |FR-004|GET|/api/v1/financial-balance/report/d1|Saldo consolidado D-1|200|400, 401, 403, 404|
 |FR-005|GET|/api/v1/financial-balance/report/preliminary|Saldo preliminar do dia atual|200|400, 401, 403, 404, 503|
 |FR-004|GET|/api/v1/financial-balance/report/period|Saldo consolidado por período|200, 204|400, 401, 403|

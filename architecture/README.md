@@ -10,7 +10,7 @@ Centralizar, organizar, versionar e facilitar a evolução e reutilização dos 
 
 ## Architecture Decision Records
 
-Diretório destinado ao registro das decisões arquiteturais, incluindo contexto, alternativas, justificativas, consequências e critérios de revisão.
+As decisões vigentes (ADR-001 a ADR-014) estão no [registro de decisões da estratégia da solução](../docs/04-solution-strategy.md#6-architecture-decisions). O diretório de ADRs contém o modelo para decisões futuras.
 
 - [ADR Template](adr/000-template.md)
 
