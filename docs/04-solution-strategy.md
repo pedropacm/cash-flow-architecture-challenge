@@ -99,6 +99,12 @@ O encerramento não poderá ocorrer antes do término do dia financeiro. Lançam
 
 Como os locks são específicos por data financeira, o encerramento de um dia anterior não deverá bloquear os lançamentos do dia vigente.
 
+As transações deverão ser mantidas curtas, sem realizar chamadas a serviços externos enquanto houver locks adquiridos.
+
+A estratégia de concorrência será avaliada através de testes de carga, considerando throughput, latência, tempo de espera por locks e utilização do pool de conexões.
+
+Caso sejam identificados problemas de contenção, mecanismos alternativos, como PostgreSQL Advisory Locks, poderão ser avaliados, preservando as garantias de integridade financeira.
+
 #### Daily Consolidation
 
 A partir da 0h local, o Serviço Consolidado deverá:
@@ -356,6 +362,7 @@ As funcionalidades efetivamente implementadas e as limitações serão registrad
 | FR-001, FR-002 | Retentativa de lançamento após timeout | Ausência de duplicidade para a mesma chave de idempotência. | Teste de integração |
 | BR-005 | Falha transitória de consolidação sem reinicialização do serviço | Consolidação recuperada automaticamente após restabelecimento dos recursos. | Teste de resiliência |
 | NFR-004 | Divergência durante reexecução da consolidação | Divergência registrada e consolidações subsequentes bloqueadas. | Teste de integração |
+| AP-002, NFR-001, NFR-004 | Lançamentos concorrentes durante a execução do fechamento financeiro | Preservação da integridade dos dados e avaliação do impacto em throughput, latência e contenção de locks. | Teste de carga e concorrência |
 
 ### Performance Test Parameters
 
