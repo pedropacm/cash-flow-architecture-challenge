@@ -2,12 +2,14 @@ services:
   postgres:
     image: postgres:17.7-bookworm
     environment:
+      ENTRIES_APP_DB_PASSWORD: ${ENTRIES_APP_DB_PASSWORD:?Set ENTRIES_APP_DB_PASSWORD}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       ENTRIES_DB_PASSWORD: ${ENTRIES_DB_PASSWORD:?Set ENTRIES_DB_PASSWORD}
       CONSOLIDATION_DB_PASSWORD: ${CONSOLIDATION_DB_PASSWORD:?Set CONSOLIDATION_DB_PASSWORD}
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infrastructure/postgres/01-create-databases.sql:/docker-entrypoint-initdb.d/01-create-databases.sql:ro
+      - ./infrastructure/postgres/02-create-entries-runtime-role.sql:/docker-entrypoint-initdb.d/02-create-entries-runtime-role.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 2s
@@ -15,14 +17,26 @@ services:
       retries: 30
 
   entries:
+    user: "${ENTRIES_CONTAINER_USER:-1000:1000}"
     build:
       context: ./backend
       args:
         SERVICE: entries
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/entries
-      DB_USER: entries
-      DB_PASSWORD: ${ENTRIES_DB_PASSWORD:?Set ENTRIES_DB_PASSWORD}
+      DB_USER: entries_app
+      DB_PASSWORD: ${ENTRIES_APP_DB_PASSWORD:?Set ENTRIES_APP_DB_PASSWORD}
+      ENTRIES_MIGRATION_USER: entries
+      ENTRIES_MIGRATION_PASSWORD: ${ENTRIES_DB_PASSWORD:?Set ENTRIES_DB_PASSWORD}
+      FINANCIAL_ZONE: ${FINANCIAL_ZONE:-America/Sao_Paulo}
+      ENTRIES_JWT_PRIVATE_KEY: file:/run/secrets/entries-jwt-private.pem
+      ENTRIES_JWT_PUBLIC_KEY: file:/run/secrets/entries-jwt-public.pem
+      ENTRIES_SERVICE_PASSWORD_HASH: ${ENTRIES_SERVICE_PASSWORD_HASH:?Set ENTRIES_SERVICE_PASSWORD_HASH}
+    secrets:
+      - source: entries-jwt-private
+        target: entries-jwt-private.pem
+      - source: entries-jwt-public
+        target: entries-jwt-public.pem
     ports:
       - "127.0.0.1:${ENTRIES_PORT:-8081}:8080"
     depends_on:
@@ -55,3 +69,9 @@ services:
 
 volumes:
   postgres-data:
+
+secrets:
+  entries-jwt-private:
+    file: ${ENTRIES_JWT_PRIVATE_KEY_FILE:-./secrets/entries-jwt-private.pem}
+  entries-jwt-public:
+    file: ${ENTRIES_JWT_PUBLIC_KEY_FILE:-./secrets/entries-jwt-public.pem}
