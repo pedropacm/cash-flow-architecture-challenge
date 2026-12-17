@@ -59,3 +59,5 @@ On 2026-12-16 local time, Trivy 0.68.2 scanned 105 Java components per service i
 | Total unique findings | 12 | 79 | 73 | 17 |
 
 The raw per-service reports count shared findings twice (22 critical and 107 high across the three reports). Critical Java matches include `CVE-2026-22732` in Spring Security Web 6.5.7, `CVE-2026-41293` in Tomcat Embed Core 10.1.49, and `CVE-2026-47884` and `CVE-2026-47890` in Spring Web MVC 6.2.14. Prioritize evaluating supported Spring Boot updates and the npm toolchain updates in a dedicated remediation change, then rerun the gate. Trivy warned about unsupported auxiliary hash algorithms in the SBOM; it still inventoried the components and inspected their dependency coordinates. The reports do not establish application exploitability or verify each binary digest.
+
+The [M10.1 remediation review](vulnerability-remediation.md) records the subsequent compatible upgrades, before-and-after inventory, and outstanding risks. The M10 figures above are kept as baseline evidence.
