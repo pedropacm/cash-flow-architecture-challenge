@@ -75,7 +75,7 @@ npm --prefix frontend test
 npm --prefix frontend run build
 ```
 
-On the day a fresh demo is created, run the integrated smoke test against that disposable data. This test creates sample entries.
+On the day a fresh demo is created, run the integrated smoke test against that disposable data. Run `npm --prefix frontend ci` on the host first so the Node smoke test can import the frontend dependencies. The smoke test creates sample entries.
 
 ```sh
 COMPOSE_ENV_FILES=.env.demo ENTRIES_PORT=18081 CONSOLIDATION_PORT=18082 FRONTEND_PORT=18080 \
@@ -93,10 +93,11 @@ The standard dependency command (`bash scripts/security-review.sh dependencies`)
 
 ## Architecture and limits
 
+- The [final architecture assessment](docs/architecture-assessment.md) records the post-remediation benchmark, delivery limits, and a five-minute demo script.
 - The [target architecture](docs/04-solution-strategy.md), [C4 views](docs/04-solution-strategy.md#architecture-diagrams), [architectural principles](architecture/principles/README.md), and [ADRs](architecture/README.md#architecture-decision-records) describe the implementation boundaries.
 - Local deployment has one PostgreSQL instance and one consolidation scheduler. TLS, centralized secret management, distributed scheduling, and database high availability belong to production deployment. Keep credentials and RSA keys outside version control. Logs carry correlation IDs and Actuator provides health endpoints.
 - Entries and balances are immutable. A persistent discrepancy blocks further consolidation and requires operator investigation. The browser clears its in-memory JWT and pending retry keys when the page reloads. JWT revocation and refresh are outside the current scope.
-- User administration, audit reports, and preliminary balances are outside the delivered scope. The M9 results cover the local demo, with one persisted daily balance and one scheduler. They do not establish production capacity or lock-wait distributions under sustained write load. The remote GitHub Actions workflow was not verified in this increment.
+- User administration, audit reports, and preliminary balances are outside the delivered scope. The benchmark covers one persisted daily balance and one scheduler in the local demo. Production capacity and lock-wait distributions under sustained write load remain unverified. The M12 checks ran locally.
 
 ## Author
 

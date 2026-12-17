@@ -1,8 +1,11 @@
 import http from 'k6/http';
+import exec from 'k6/execution';
 import { Counter, Trend } from 'k6/metrics';
 
+const windowMs = 60_000;
 const scheduled = 3000;
 const started = new Counter('report_started');
+const outsideWindow = new Counter('report_outside_window');
 const success = new Counter('report_success');
 const httpErrors = new Counter('report_http_errors');
 const communications = new Counter('report_communication_errors');
@@ -28,8 +31,13 @@ export const options = {
 };
 
 export default function () {
-  started.add(1);
   const begin = Date.now();
+  // The executor can dispatch one more iteration as the end timer fires.
+  if (begin >= exec.scenario.startTime + windowMs) {
+    outsideWindow.add(1);
+    return;
+  }
+  started.add(1);
   const response = http.get('http://frontend/api/v1/financial-balance/report/d1', {
     headers: { Authorization: `Bearer ${jwt}` },
     redirects: 0,
@@ -80,8 +88,9 @@ export function handleSummary(data) {
     failedOrMissing: scheduled - successful,
     successRate: successful / scheduled,
     lossRate: (scheduled - successful) / scheduled,
-    effectiveThroughputPerSecond: successful / 60,
+    effectiveThroughputPerSecond: successful / (windowMs / 1000),
     completeAccounting: attempted + dropped === scheduled && successful + classifiedLosses === scheduled,
+    outsideWindow: count('report_outside_window'),
     failures,
     elapsedMs: values('report_elapsed'),
     httpDurationMs: values('http_req_duration'),

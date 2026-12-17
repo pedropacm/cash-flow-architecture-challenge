@@ -1,0 +1,10 @@
+2026-12-16T22:28:04-03:00
+Linux 6.18.58.1-microsoft-standard-WSL2 x86_64 GNU/Linux
+Architecture:                            x86_64
+CPU(s):                                  10
+Model name:                              13th Gen Intel(R) Core(TM) i5-13450HX
+Docker 29.10.1
+Docker Compose version v5.8.1
+Docker engine: Docker Desktop, 10 CPUs, 8329064448 bytes memory
+image: postgres:17.7-bookworm
+k6 v2.4.0 (commit/dd9395906d, go1.27.3, linux/amd64)

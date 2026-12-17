@@ -42,6 +42,8 @@ A documentação da solução utiliza uma estrutura baseada no template arc42, c
 
 Os [ADRs](04-solution-strategy.md#6-architecture-decisions) associam cada decisão aos requisitos e princípios que a motivaram. Consulte o [README](../README.md#quick-start) para reprodução da demonstração e execução dos testes.
 
+A [avaliação final M12](architecture-assessment.md) registra a validação na versão posterior à remediação do M10.1. As [medições M12 de resiliência e carga](architecture-assessment.md#post-remediation-outage-and-load) estão separadas das evidências históricas do M9.
+
 ## References
 
 - [arc42](https://arc42.org/)
