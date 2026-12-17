@@ -36,9 +36,11 @@ Maior controle sobre receitas e despesas. Acompanhar a evolução dos resultados
 
 ## 1.7 Architecture Quality Goals
 
-| Priority | ID | Quality Goal | Rationale | Source |
-|----------|----|--------------|-----------|--------|
+Os objetivos de qualidade e seus critérios de avaliação
+estão definidos nos requisitos não funcionais
+(NFR-001 a NFR-004).
 
+- [Quality Requirements](requirements/requirements.md)
 
 ## 1.8 Stakeholders
 
@@ -46,8 +48,12 @@ Maior controle sobre receitas e despesas. Acompanhar a evolução dos resultados
 
 ## 1.9 Success Criteria
 
-<!-- Identificar como o sucesso da solução poderá ser avaliado.
-Distinguir critérios conhecidos daqueles que precisam de validação. -->
+O sucesso da solução é avaliado pelo atendimento aos
+requisitos obrigatórios e pelos resultados dos cenários
+de validação funcional, integridade, resiliência
+e desempenho.
+
+- [Architecture Assessment](architecture-assessment.md)
 
 ## 1.10 Related Artifacts
 
