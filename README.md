@@ -85,6 +85,8 @@ SMOKE_EXPECT_DEMO_HISTORY=1 node --env-file=.env.demo frontend/tests/integration
 
 O [workflow](.github/workflows/bootstrap.yml) executa builds, testes, smoke isolado e gates de segurança, com publicação de relatórios. O smoke de infraestrutura verifica o binário fixado do k6 2.4.0. Para executar carga e cenário de indisponibilidade, veja o [relatório M9](docs/06-validation/quality-and-performance.md) e a [matriz](docs/02-requirements/traceability-matrix.md).
 
+As verificações do M12 foram locais. Posteriormente, o pipeline hospedado do commit `f967d3f` foi executado com sucesso. [Execução no GitHub Actions](https://github.com/pedropacm/cash-flow-architecture-challenge/actions/runs/49961551291).
+
 ## Monitoring and security
 
 O perfil opcional Prometheus/Grafana, o diagnóstico e as políticas de API estão na [operação](docs/07-operations-and-security/devsecops-and-observability.md). As rotas de monitoramento ficam fora do proxy.
@@ -96,7 +98,7 @@ O comando `bash scripts/security-review.sh dependencies` usa o gate estrito. A d
 - [Avaliação final e roteiro de 5 minutos](docs/09-final-assessment/architecture-assessment.md).
 - [Índice da documentação](docs/README.md), [diagramas e fluxos da implementação](docs/03-target-architecture/diagrams/current-system.md) e [decisões](docs/08-architecture-governance/decisions/README.md).
 - [Proposta de produção](docs/03-target-architecture/deployment-architecture.md) e [custos AWS e Google Cloud](docs/04-delivery-planning/cost-estimation.md).
-- A demonstração usa uma instância PostgreSQL e um scheduler. Capacidade sob escrita sustentada, failover e CI hospedado permanecem fora da validação. A avaliação registra os limites e as opções futuras.
+- A demonstração usa uma instância PostgreSQL e um scheduler. Capacidade sob escrita sustentada e failover permanecem fora da validação. A avaliação registra os limites e as opções futuras.
 
 ## Author
 

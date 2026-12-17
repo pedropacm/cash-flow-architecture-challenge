@@ -13,6 +13,7 @@ Os agrupamentos correspondem ao histórico do Git. M2–M3 e M4–M7 aparecem em
 | M10 | CI, observabilidade e segurança, remediação M10.1 e aceitação temporária M10.2 | `603be66`, `8aecd1d`, `e804e0d`, PR #20 |
 | M11 | Repositório de arquitetura, ABB/SBB e governança | `cfbf2e8`, PR #21 |
 | M12 | Avaliação, demonstração e revalidação pós-remediação | `474aba7`, `64756c6` |
+| M13 | Reorganização documental, mapeamento TOGAF/arc42, complementação da arquitetura produtiva, estimativa AWS/Google Cloud e revisão final dos requisitos do desafio | `f967d3f` |
 
 ## Evolução proposta
 

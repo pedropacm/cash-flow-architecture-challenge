@@ -12,6 +12,39 @@ No M12, o [Quick Start](../../README.md#quick-start) passou após clone local li
 - **Diferenciais entregues.** Frontend na mesma origem com RBAC para os fluxos implementados, provisionamento de demonstração repetível, pipeline com artefatos de teste e gates, observabilidade por perfil e gestão de APIs documentada. Auditoria, saldo preliminar e CRUD de usuários permaneceram fora da entrega. [Frontend](../05-implementation/frontend-integration.md), [DevSecOps](../07-operations-and-security/devsecops-and-observability.md).
 - **Proposta M13.** O deployment produtivo prevê duas réplicas por componente, dois bancos HA separados, coordenação do scheduler e proteção de borda. Esses mecanismos e RPO/RTO são propostas. Arquitetura de transição é **não aplicável** ao escopo sem legado identificado. [C4 e fluxos implementados](../03-target-architecture/diagrams/current-system.md), [deployment](../03-target-architecture/deployment-architecture.md), [segurança](../07-operations-and-security/production-security.md), [custos](../04-delivery-planning/cost-estimation.md).
 
+## Challenge Compliance
+
+### Mandatory Requirements
+
+| Requisito | Status | Evidência |
+|---|---|---|
+| Mapeamento de domínios funcionais e capacidades de negócio | Atendido | [Arquitetura de negócio](../03-target-architecture/business-architecture.md) |
+| Refinamento de requisitos funcionais e não funcionais | Atendido | [Requisitos](../02-requirements/requirements.md) e [rastreabilidade](../02-requirements/traceability-matrix.md) |
+| Desenho completo da arquitetura alvo | Atendido no escopo do desafio | [Visões de arquitetura](../README.md) e [deployment produtivo proposto](../03-target-architecture/deployment-architecture.md) |
+| Justificativa das decisões arquiteturais e tecnológicas | Atendido | [ADRs](../08-architecture-governance/decisions/README.md) e [tecnologias](../03-target-architecture/technology-architecture.md) |
+| Implementação em linguagem de domínio do candidato | Atendido | [Backend Java 21](../../backend/pom.xml) |
+| Testes | Validado na demonstração e no CI posterior | [Validação M12](#final-assessment) e [GitHub Actions de `f967d3f`](https://github.com/pedropacm/cash-flow-architecture-challenge/actions/runs/49961551291) |
+| README com instruções claras de execução | Atendido | [Quick Start](../../README.md#quick-start) |
+| Repositório público no GitHub | Atendido | [GitHub](https://github.com/pedropacm/cash-flow-architecture-challenge) |
+| Documentação integral no repositório | Atendido | [Índice da documentação](../README.md) |
+
+### Differentiators
+
+| Requisito | Status | Evidência |
+|---|---|---|
+| Arquitetura de transição | Não aplicável. Escopo sem legado identificado | [Roadmap](../04-delivery-planning/implementation-roadmap.md#evolução-proposta) |
+| Estimativa de custos de infraestrutura e licenças | Documentada para a demonstração e a referência produtiva | [Estimativa AWS e Google Cloud](../04-delivery-planning/cost-estimation.md) |
+| Monitoramento e observabilidade | Perfil validado localmente. Alertas propostos | [Operação local](../07-operations-and-security/devsecops-and-observability.md#local-review-evidence) e [critérios de alerta](../07-operations-and-security/devsecops-and-observability.md#critérios-proativos-de-alerta) |
+| Critérios de segurança para consumo e integração de serviços | JWT, RBAC e M2M validados localmente. Controles produtivos propostos | [Políticas de API](../03-target-architecture/integration-and-api-strategy.md#api-policies) e [segurança produtiva](../07-operations-and-security/production-security.md) |
+
+### Non-functional Requirements
+
+| Requisito | Status | Evidência |
+|---|---|---|
+| NFR-001 — Disponibilidade de Lançamentos com Consolidado indisponível | Validado na demonstração | [Respostas durante a interrupção](../06-validation/evidence/m12/outage.json) e [recuperação](../06-validation/evidence/m12/recovery.json) |
+| NFR-002 — Suporte a 50 requisições/s no Consolidado | Validado na demonstração | [Sumário k6 M12](../06-validation/evidence/m12/k6-report.json) |
+| NFR-003 — Perda máxima de 5% das requisições | Validado na demonstração, com zero perdas | [Sumário k6 M12](../06-validation/evidence/m12/k6-report.json) |
+
 ## Decisions and trade-offs
 
 | Decisões | Benefício e consequência |
