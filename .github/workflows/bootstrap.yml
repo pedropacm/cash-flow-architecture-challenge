@@ -31,9 +31,12 @@ jobs:
           path: |
             backend/**/target/surefire-reports/TEST-*.xml
             backend/**/target/failsafe-reports/TEST-*.xml
-      - name: Scan Maven runtime inventories and npm dependencies
+      - name: Test the dependency gate
+        run: python3 -B -m unittest discover -s tests/security
+        working-directory: .
+      - name: Scan dependencies for the local demonstration
         timeout-minutes: 20
-        run: bash scripts/security-review.sh dependencies
+        run: bash scripts/security-review.sh dependencies-demo
         working-directory: .
       - name: Publish vulnerability report
         if: always()

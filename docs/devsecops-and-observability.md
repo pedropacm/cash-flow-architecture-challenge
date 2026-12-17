@@ -61,3 +61,18 @@ On 2026-12-16 local time, Trivy 0.68.2 scanned 105 Java components per service i
 The raw per-service reports count shared findings twice (22 critical and 107 high across the three reports). Critical Java matches include `CVE-2026-22732` in Spring Security Web 6.5.7, `CVE-2026-41293` in Tomcat Embed Core 10.1.49, and `CVE-2026-47884` and `CVE-2026-47890` in Spring Web MVC 6.2.14. Prioritize evaluating supported Spring Boot updates and the npm toolchain updates in a dedicated remediation change, then rerun the gate. Trivy warned about unsupported auxiliary hash algorithms in the SBOM; it still inventoried the components and inspected their dependency coordinates. The reports do not establish application exploitability or verify each binary digest.
 
 The [M10.1 remediation review](vulnerability-remediation.md) records the subsequent compatible upgrades, before-and-after inventory, and outstanding risks. The M10 figures above are kept as baseline evidence.
+
+### M10.2 — Temporary local demo acceptance
+
+[ADR-015](../architecture/adr/015-temporary-local-demo-vulnerability-acceptance.md) authorizes exactly 23 HIGH or CRITICAL findings for the local demonstration until 2027-01-16 01:05 UTC (2027-01-15 22:05 BRT). The [policy file](../infrastructure/security/adr-015.json) names each CVE and matches it against the installed dependency version, ecosystem, inventory and scanner severity. The tar exception also requires development-only scope. The normal `dependencies` command remains strict, and CI opts into `dependencies-demo` solely to validate the local demonstration. No production deployment is authorized.
+
+```sh
+python3 -B -m unittest discover -s tests/security
+bash scripts/security-review.sh dependencies-demo
+# Strict baseline check. The residual findings still cause exit status 1.
+bash scripts/security-review.sh dependencies
+```
+
+All three raw Trivy JSON reports and both SBOMs remain intact. The separate `dependency-gate.json` records the decision, accepted and blocked findings, and the original severity counts. Four raw CRITICAL occurrences represent two Spring MVC CVEs seen in both services, and the 21 npm HIGH occurrences are distinct. Scanner errors and missing or partial inventories cause a hard failure. The demo gate also rejects an expired decision, version drift, scope drift and new HIGH or CRITICAL findings, even if a new CVE affects an already accepted package.
+
+Local verification ran ten gate tests, a fresh Trivy scan in each scope, and a simulated scanner outage. The demo scan passed with 23 distinct accepted findings and no blocked findings. The strict scan returned exit code 1 with the same 23 distinct findings blocked. The scanner outage also returned exit code 1. Evidence from these runs was preserved under `test-results/security/m10.2-*/`. The remote workflow was not run.

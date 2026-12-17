@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-mode=${1:?Usage: scripts/security-review.sh secrets|dependencies [output-directory]}
+mode=${1:?Usage: scripts/security-review.sh secrets|dependencies|dependencies-demo [output-directory]}
 destination=${2:-test-results/security}
 mkdir -p "$destination"
 destination=$(realpath "$destination")
@@ -34,7 +34,10 @@ case "$mode" in
         done
         exit "$result"
         ;;
-    dependencies)
+    dependencies|dependencies-demo)
+        scope=strict
+        if [[ "$mode" == dependencies-demo ]]; then scope=local-demo; fi
+        rm -f -- "$destination/dependency-gate.json"
         # Inventory Maven's resolved runtime graph, without downloading a separate JAR index.
         backend/build-with-wrapper.sh -pl entries,consolidation \
             org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom \
@@ -61,19 +64,13 @@ case "$mode" in
                 cp -- "$workspace/$service.json" "$destination/dependency-$service.json"
             fi
         done
-        test "$scan_failed" -eq 0
-        jq -e 'any(.Results[]?; .Type == "npm" and (.Packages | length) > 0)' "$workspace/npm.json" >/dev/null
-        for service in entries consolidation; do
-            jq -e 'any(.Results[]?; (.Packages | length) > 0)' "$workspace/$service.json" >/dev/null || {
-                printf 'No Java inventory was scanned for %s.\n' "$service" >&2
-                exit 1
-            }
-        done
-        jq -s '[.[].Results[]?.Vulnerabilities[]?] |
-             group_by(.Severity) | map({severity: .[0].Severity, count: length})' \
-            "$workspace/entries.json" "$workspace/consolidation.json" "$workspace/npm.json"
-        jq -se 'all(.[].Results[]?.Vulnerabilities[]?; .Severity != "HIGH" and .Severity != "CRITICAL")' \
-            "$workspace/entries.json" "$workspace/consolidation.json" "$workspace/npm.json" >/dev/null
+        if (( scan_failed != 0 )); then
+            printf '{"scope":"%s","status":"blocked","error":"Trivy execution failed"}\n' "$scope" |
+                tee "$destination/dependency-gate.json"
+            exit 1
+        fi
+        python3 scripts/dependency-gate.py --scope "$scope" "$workspace" |
+            tee "$destination/dependency-gate.json"
     ;;
     *)
         printf 'Unknown security review mode: %s\n' "$mode" >&2
