@@ -1,0 +1,22 @@
+[
+  {
+    "Service": "consolidation",
+    "State": "exited",
+    "Health": ""
+  },
+  {
+    "Service": "entries",
+    "State": "running",
+    "Health": ""
+  },
+  {
+    "Service": "frontend",
+    "State": "running",
+    "Health": ""
+  },
+  {
+    "Service": "postgres",
+    "State": "running",
+    "Health": "healthy"
+  }
+]

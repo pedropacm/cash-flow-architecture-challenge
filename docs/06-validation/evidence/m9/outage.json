@@ -1,0 +1,20 @@
+{
+  "reportStatusWhileStopped": 502,
+  "loginStatus": 200,
+  "entries": [
+    {
+      "date": "2026-12-16",
+      "value": "19.87501",
+      "nature": "CREDITO",
+      "createStatus": 201,
+      "readStatus": 200
+    },
+    {
+      "date": "2026-12-16",
+      "value": "-7.12509",
+      "nature": "DEBITO",
+      "createStatus": 201,
+      "readStatus": 200
+    }
+  ]
+}

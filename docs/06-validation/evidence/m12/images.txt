@@ -1,0 +1,5 @@
+CONTAINER                                  REPOSITORY                               TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+isolated-project-consolidation-1   isolated-project-consolidation   latest              linux/amd64         dda9662f5e3d        534MB               30 minutes ago
+isolated-project-entries-1         isolated-project-entries         latest              linux/amd64         d78cafae1d10        534MB               31 minutes ago
+isolated-project-frontend-1        isolated-project-frontend        latest              linux/amd64         9841eb7023f5        92.7MB              31 minutes ago
+isolated-project-postgres-1        postgres                                 17.7-bookworm       linux/amd64         86e0b703649d        619MB               10 months ago
