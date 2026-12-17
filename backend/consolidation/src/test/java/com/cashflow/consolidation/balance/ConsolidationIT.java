@@ -36,6 +36,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -57,7 +58,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
     "consolidation.first-retry-delay=0ms",
     "consolidation.second-retry-delay=0ms"
 })
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Testcontainers
 class ConsolidationIT {
     private static final LocalDate START = LocalDate.of(2020, 1, 1);

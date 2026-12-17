@@ -83,11 +83,17 @@ COMPOSE_ENV_FILES=.env.demo ENTRIES_PORT=18081 CONSOLIDATION_PORT=18082 FRONTEND
 SMOKE_EXPECT_DEMO_HISTORY=1 node --env-file=.env.demo frontend/tests/integration-smoke.mjs
 ```
 
-The [GitHub Actions workflow](.github/workflows/bootstrap.yml) runs the builds, tests, and isolated demo smoke. The infrastructure smoke checks the pinned k6 2.4.0 binary without generating load. See the [M9 quality report](docs/quality-and-performance.md) to reproduce the outage and load scenarios, and the [requirements and evidence matrix](docs/README.md#rastreabilidade-da-implementação) for coverage.
+The [GitHub Actions workflow](.github/workflows/bootstrap.yml) runs the builds, tests, isolated demo smoke and security gates, and publishes their reports. The infrastructure smoke checks the pinned k6 2.4.0 binary without generating load. See the [M9 quality report](docs/quality-and-performance.md) to reproduce the outage and load scenarios, and the [requirements and evidence matrix](docs/README.md#rastreabilidade-da-implementação) for coverage.
+
+## Monitoring and security
+
+See [DevSecOps and observability](docs/devsecops-and-observability.md) for the optional Prometheus/Grafana profile, request diagnosis, scanner reports and API access policies. Monitoring endpoints stay outside the frontend proxy.
+
+The standard dependency command (`bash scripts/security-review.sh dependencies`) is strict. The CI demonstration uses `bash scripts/security-review.sh dependencies-demo` and applies only the 23 exact exceptions in [ADR-015](architecture/adr/015-temporary-local-demo-vulnerability-acceptance.md), with expiry on 2027-01-15 at 22:05 BRT. Reports retain the original Trivy severities. New findings, scanner errors, inventory gaps, expired exceptions and version drift still fail the gate. **Production deployment of this baseline is prohibited.**
 
 ## Architecture and limits
 
-- The [target architecture](docs/04-solution-strategy.md), [C4 views](docs/04-solution-strategy.md#architecture-diagrams), [architectural principles](architecture/principles/README.md), and [ADRs](docs/04-solution-strategy.md#6-architecture-decisions) describe the implementation boundaries.
+- The [target architecture](docs/04-solution-strategy.md), [C4 views](docs/04-solution-strategy.md#architecture-diagrams), [architectural principles](architecture/principles/README.md), and [ADRs](architecture/README.md#architecture-decision-records) describe the implementation boundaries.
 - Local deployment has one PostgreSQL instance and one consolidation scheduler. TLS, centralized secret management, distributed scheduling, and database high availability belong to production deployment. Keep credentials and RSA keys outside version control. Logs carry correlation IDs and Actuator provides health endpoints.
 - Entries and balances are immutable. A persistent discrepancy blocks further consolidation and requires operator investigation. The browser clears its in-memory JWT and pending retry keys when the page reloads. JWT revocation and refresh are outside the current scope.
 - User administration, audit reports, and preliminary balances are outside the delivered scope. The M9 results cover the local demo, with one persisted daily balance and one scheduler. They do not establish production capacity or lock-wait distributions under sustained write load. The remote GitHub Actions workflow was not verified in this increment.

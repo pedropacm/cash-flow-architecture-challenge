@@ -1,1 +1,7 @@
 **/target
+**/.env*
+**/secrets
+**/*.pem
+**/*.key
+**/settings.xml
+**/test-results
