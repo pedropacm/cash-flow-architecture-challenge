@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 10s
+  scrape_timeout: 5s
+
+scrape_configs:
+  - job_name: cash-flow
+    metrics_path: /actuator/prometheus
+    basic_auth:
+      username: prometheus
+      password_file: /run/secrets/prometheus-password
+    static_configs:
+      - targets: [entries:8080, consolidation:8080]

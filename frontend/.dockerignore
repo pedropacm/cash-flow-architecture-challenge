@@ -1,3 +1,9 @@
 node_modules
 dist
 .angular
+**/.env*
+**/secrets
+**/*.pem
+**/*.key
+**/.npmrc
+**/test-results

@@ -34,3 +34,6 @@ dist/
 
 # Local Python tools
 .venv/
+
+# Local validation reports
+test-results/

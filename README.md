@@ -83,7 +83,11 @@ COMPOSE_ENV_FILES=.env.demo ENTRIES_PORT=18081 CONSOLIDATION_PORT=18082 FRONTEND
 SMOKE_EXPECT_DEMO_HISTORY=1 node --env-file=.env.demo frontend/tests/integration-smoke.mjs
 ```
 
-The [GitHub Actions workflow](.github/workflows/bootstrap.yml) runs the builds, tests, and isolated demo smoke. The infrastructure smoke checks the pinned k6 2.4.0 binary without generating load. See the [M9 quality report](docs/quality-and-performance.md) to reproduce the outage and load scenarios, and the [requirements and evidence matrix](docs/README.md#rastreabilidade-da-implementação) for coverage.
+The [GitHub Actions workflow](.github/workflows/bootstrap.yml) runs the builds, tests, isolated demo smoke and security gates, and publishes their reports. The infrastructure smoke checks the pinned k6 2.4.0 binary without generating load. See the [M9 quality report](docs/quality-and-performance.md) to reproduce the outage and load scenarios, and the [requirements and evidence matrix](docs/README.md#rastreabilidade-da-implementação) for coverage.
+
+## Monitoring and security
+
+See [DevSecOps and observability](docs/devsecops-and-observability.md) for the optional Prometheus/Grafana profile, request diagnosis, scanner reports and API access policies. Monitoring endpoints stay outside the frontend proxy.
 
 ## Architecture and limits
 

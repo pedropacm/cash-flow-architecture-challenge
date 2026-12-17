@@ -29,6 +29,9 @@ services:
         SERVICE: entries
     environment:
       <<: *financial-calendar
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:-health}
+      OBSERVABILITY_HISTOGRAM_ENABLED: ${OBSERVABILITY_HISTOGRAM_ENABLED:-false}
+      OBSERVABILITY_SCRAPE_PASSWORD_HASH: ${OBSERVABILITY_SCRAPE_PASSWORD_HASH:-}
       DB_URL: jdbc:postgresql://postgres:5432/entries
       DB_USER: entries_app
       DB_PASSWORD: ${ENTRIES_APP_DB_PASSWORD:?Set ENTRIES_APP_DB_PASSWORD}
@@ -56,6 +59,9 @@ services:
         SERVICE: consolidation
     environment:
       <<: *financial-calendar
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:-health}
+      OBSERVABILITY_HISTOGRAM_ENABLED: ${OBSERVABILITY_HISTOGRAM_ENABLED:-false}
+      OBSERVABILITY_SCRAPE_PASSWORD_HASH: ${OBSERVABILITY_SCRAPE_PASSWORD_HASH:-}
       DB_URL: jdbc:postgresql://postgres:5432/consolidation
       DB_USER: consolidation
       DB_PASSWORD: ${CONSOLIDATION_DB_PASSWORD:?Set CONSOLIDATION_DB_PASSWORD}
@@ -82,6 +88,40 @@ services:
     image: grafana/k6:2.4.0
     profiles: [test]
 
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [observability]
+    user: "${OBSERVABILITY_USER:-1000:1000}"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/tmp/prometheus
+      - --storage.tsdb.retention.time=24h
+    volumes:
+      - ./infrastructure/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    secrets: [prometheus-password]
+    networks: [default, monitoring]
+
+  grafana:
+    image: grafana/grafana:13.4.0-ubuntu
+    profiles: [observability]
+    user: "${OBSERVABILITY_USER:-1000:1000}"
+    environment:
+      GF_PATHS_DATA: /tmp/grafana
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana-password
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./infrastructure/observability/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/observability/dashboards:/var/lib/grafana-dashboards:ro
+    secrets: [grafana-password]
+    networks: [monitoring]
+    depends_on: [prometheus]
+
+networks:
+  monitoring:
+
 volumes:
   postgres-data:
 
@@ -90,3 +130,7 @@ secrets:
     file: ${ENTRIES_JWT_PRIVATE_KEY_FILE:-./secrets/entries-jwt-private.pem}
   entries-jwt-public:
     file: ${ENTRIES_JWT_PUBLIC_KEY_FILE:-./secrets/entries-jwt-public.pem}
+  prometheus-password:
+    file: ./secrets/observability/prometheus-password
+  grafana-password:
+    file: ./secrets/observability/grafana-password

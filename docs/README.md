@@ -19,6 +19,11 @@ A documentação da solução utiliza uma estrutura baseada no template arc42, c
 - [Requisitos, regras de negócio e prioridades](requirements/requirements.md)
 - [Premissas](requirements/assumptions.md)
 
+## Operação
+
+- [Pipeline, segurança, observabilidade e políticas de API](devsecops-and-observability.md)
+- [Resultados do gate de vulnerabilidades](devsecops-and-observability.md#vulnerability-gate-result)
+
 ## Architecture Repository
 
 - [Architectural Assets](../architecture/README.md)
